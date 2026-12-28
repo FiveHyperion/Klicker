@@ -19,7 +19,7 @@ geloescht.
 
 ## Bedienen
 
-![Klicken, laufender Klicker und Spass im Theme Retro](docs/bilder/klicker.png)
+![Laufender Klicker, Spass und Optionen im Theme Retro](docs/bilder/klicker.png)
 
 Beim ersten Start erklaert eine kurze Anleitung alles in drei Schritten. Danach helfen die kleinen Fragezeichen.
 

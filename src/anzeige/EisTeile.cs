@@ -31,11 +31,11 @@ public static class Toene {
 public class TextSpur { public UIElement Wer; public Rect Ort; public Color Farbe; public string Text; public double Groesse; public bool Passt; }
 
 public static class Schrift {
-    static readonly FontFamily kopf = new FontFamily("Bahnschrift, Segoe UI"), lauf = new FontFamily("Segoe UI"), retro = new FontFamily("Tahoma, Segoe UI");
+    static readonly FontFamily kopf = new FontFamily("Bahnschrift, Segoe UI"), lauf = new FontFamily("Segoe UI"), retro = new FontFamily("Tahoma, Segoe UI"), startschrift = new FontFamily("Trebuchet MS, Tahoma");
     static readonly CultureInfo deutsch = CultureInfo.GetCultureInfo("de-DE");
-    public static List<TextSpur> Spuren; public static bool Unsichtbar; public static double Dichte = 1;
+    public static List<TextSpur> Spuren; public static bool Unsichtbar, Kursiv; public static double Dichte = 1;
     public static FormattedText Satz(string t, double g, bool k, bool fett, Brush f) {
-        Typeface a = new Typeface(Stil.Retro ? retro : k && !Stil.Schlicht ? kopf : lauf, FontStyles.Normal, fett ? Stil.Retro ? FontWeights.Bold : FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal);
+        Typeface a = new Typeface(Kursiv ? startschrift : Stil.Retro ? retro : k && !Stil.Schlicht ? kopf : lauf, Kursiv ? FontStyles.Italic : FontStyles.Normal, fett ? Stil.Retro ? FontWeights.Bold : FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal);
         return new FormattedText(t, deutsch, FlowDirection.LeftToRight, a, g, f, null, g < 17 && !k && Dichte < 1.2 ? TextFormattingMode.Display : TextFormattingMode.Ideal, Dichte);
     }
     // seite: -1 links, 0 Mitte, 1 rechts. Steht immer senkrecht mittig im Feld.
@@ -154,7 +154,7 @@ public static class Bildchen {
 
 public class EisKnopf : Button {
     readonly Lager lager; string text = ""; public Zeichen Symbol; public Art Art = Art.Klar; public double Rund = 7, Groesse = 13; public bool Nackt;
-    public EisKnopf() { lager = new Lager(this); Template = null; FocusVisualStyle = null; Cursor = Cursors.Hand; SnapsToDevicePixels = true; }
+    public EisKnopf() { lager = new Lager(this); Template = null; FocusVisualStyle = null; Cursor = Stil.Retro ? Cursors.Arrow : Cursors.Hand; SnapsToDevicePixels = true; }
     public string Text { get { return text; } set { if (text == value) return; text = value; System.Windows.Automation.AutomationProperties.SetName(this, value); InvalidateVisual(); } }
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e) {
         base.OnPropertyChanged(e);
@@ -162,20 +162,21 @@ public class EisKnopf : Button {
     }
     protected override void OnRender(DrawingContext dc) {
         Rect r = new Rect(0, 0, ActualWidth, ActualHeight); dc.DrawRectangle(Brushes.Transparent, null, r);
-        if (!Nackt || IsMouseOver) lager.Zeichne(dc, r, Art, Rund, null);
+        if (Stil.Retro) Retro.Knopf(dc, r, IsEnabled, IsMouseOver, IsPressed, Art == Art.Hell, IsKeyboardFocused);
+        else if (!Nackt || IsMouseOver) lager.Zeichne(dc, r, Art, Rund, null);
         Brush f = Art == Art.Hell ? Toene.Tinte : IsEnabled ? Toene.Text : Toene.Leise;
         if (IsPressed) dc.PushTransform(new TranslateTransform(0, 1));
         double b = text == "" ? 0 : Schrift.Satz(text, Groesse, false, false, f).Width, sym = Symbol == Zeichen.Ohne ? 0 : 16, luecke = b > 0 && sym > 0 ? 5 : 0, x = (r.Width - b - sym - luecke) / 2;
         if (sym > 0) Bildchen.Zeichne(dc, Symbol, new Point(x + 8, r.Height / 2), f, 0.82);
         if (b > 0) Schrift.Zeile(dc, this, text, Groesse, false, false, f, new Rect(x + sym + luecke, 0, b + 1, r.Height), -1);
         if (IsPressed) dc.Pop();
-        Zutat.Ueber(dc, r, Rund, this, IsMouseOver && IsEnabled, IsPressed);
+        if (!Stil.Retro) Zutat.Ueber(dc, r, Rund, this, IsMouseOver && IsEnabled, IsPressed);
     }
 }
 static class Zutat {
     public static void Ueber(DrawingContext dc, Rect r, double rund, UIElement wer, bool maus, bool druck) {
-        if (maus && Stil.Retro) { Rect o = r; o.Inflate(-2, -2); dc.DrawRoundedRectangle(null, Toene.Stift(Toene.P(0xF2A83B, 1), 2), o, 2, 2); }      // orange wie in XP
-        else if (maus) dc.DrawRoundedRectangle(Toene.P(Stil.Schlicht ? 0x0078D7 : druck ? 0x04202E : 0xE0FFFF, druck ? 0.22 : 0.10), null, r, rund, rund);
+        if (Stil.Retro) { if (wer.IsKeyboardFocused) { r.Inflate(-3.5, -3.5); Retro.Fokus(dc, r, false); } return; }
+        if (maus) dc.DrawRoundedRectangle(Toene.P(Stil.Schlicht ? 0x0078D7 : druck ? 0x04202E : 0xE0FFFF, druck ? 0.22 : 0.10), null, r, rund, rund);
         if (wer.IsKeyboardFocused) { r.Inflate(2.5, 2.5); dc.DrawRoundedRectangle(null, Toene.Stift(Toene.Licht, 1.6), r, rund + 2, rund + 2); }
     }
 }
@@ -187,6 +188,7 @@ public class Fragezeichen : Button {
     protected override void OnRender(DrawingContext dc) {
         double q = Math.Min(ActualWidth, ActualHeight) / 2 - 1; Point m = new Point(ActualWidth / 2, ActualHeight / 2);
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
+        if (Stil.Retro) { Retro.Hilfezeichen(dc, m, IsMouseOver); Schrift.Zeile(dc, this, "?", 12, false, true, Retro.Weiss, new Rect(0, 0, ActualWidth, ActualHeight), 0); if (IsKeyboardFocused) Retro.Fokus(dc, new Rect(m.X - 9.5, m.Y - 9.5, 19, 19), false); return; }
         if (Stil.Schlicht) { dc.DrawEllipse(Toene.P(IsMouseOver ? 0xCCE4F7 : 0xFFFFFF, 1), Toene.Stift(Toene.P(0x8A8A8A, 1), 1), m, q, q); Schrift.Zeile(dc, this, "?", 12.5, false, true, Toene.Licht, new Rect(0, 0, ActualWidth, ActualHeight), 0); Zutat.Ueber(dc, new Rect(m.X - q, m.Y - q, 2 * q, 2 * q), q, this, false, false); return; }
         dc.DrawEllipse(Toene.P(IsMouseOver ? 0x1E6E86 : 0x062337, IsMouseOver ? 0.95 : 0.62), Toene.Stift(Toene.P(0xCFF7FF, 0.62), 1), m, q, q);
         dc.DrawGeometry(null, Toene.Stift(Toene.P(0xFFFFFF, 0.9), 1.3), Geometry.Parse(string.Format(CultureInfo.InvariantCulture, "M{0},{1} A{2},{2} 0 0 1 {3},{4}", m.X - q * 0.72, m.Y - q * 0.2, q * 0.76, m.X - q * 0.1, m.Y - q * 0.75)));
@@ -201,7 +203,7 @@ public class EisReihe : FrameworkElement {
     readonly Lager lager; public readonly List<Wahlstueck> Stuecke = new List<Wahlstueck>(); int gewaehlt, unter = -1;
     public bool Rinne, Hoch, Frei; public double Groesse = 13, Luecke = 6;
     public event EventHandler Geaendert; public event Action<int> Geklickt;
-    public EisReihe() { lager = new Lager(this); Focusable = true; FocusVisualStyle = null; Cursor = Cursors.Hand; IsEnabledChanged += delegate { InvalidateVisual(); }; }
+    public EisReihe() { lager = new Lager(this); Focusable = true; FocusVisualStyle = null; Cursor = Stil.Retro ? Cursors.Arrow : Cursors.Hand; IsEnabledChanged += delegate { InvalidateVisual(); }; }
     public EisReihe Mit(string t, Zeichen z, double breite) { Stuecke.Add(new Wahlstueck(t, z) { Breite = breite }); return this; }
     public int Gewaehlt { get { return gewaehlt; } set { if (value < 0 || value >= Stuecke.Count || gewaehlt == value) return; gewaehlt = value; InvalidateVisual(); if (Geaendert != null) Geaendert(this, EventArgs.Empty); } }
     public void Beschrifte(int i, string t) { if (Stuecke[i].Text == t) return; Stuecke[i].Text = t; InvalidateVisual(); }
@@ -219,10 +221,19 @@ public class EisReihe : FrameworkElement {
     protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) { InvalidateVisual(); }
     protected override void OnRender(DrawingContext dc) {
         Rect g = new Rect(0, 0, ActualWidth, ActualHeight); dc.DrawRectangle(Brushes.Transparent, null, g);
+        if (Stil.Retro && !Frei && !Hoch) {     // Optionsfelder
+            for (int i = 0; i < Stuecke.Count; i++) {
+                Rect r = Feld(i); Brush f = IsEnabled ? Toene.Text : Toene.Leise; string t = Stuecke[i].Text; Retro.Punkt(dc, new Point(r.X + 7, Math.Round(r.Y + r.Height / 2)), i == gewaehlt, i == unter, IsEnabled);
+                Schrift.Zeile(dc, this, t, Groesse, false, false, f, new Rect(r.X + 18, r.Y, Math.Max(1, r.Width - 18), r.Height), -1);
+                if (i == gewaehlt && IsKeyboardFocused) Retro.Fokus(dc, new Rect(r.X + 15.5, Math.Round(r.Y + r.Height / 2) - 8.5, Math.Ceiling(Schrift.Satz(t, Groesse, false, false, f).Width) + 5, 17), false);
+            }
+            return;
+        }
         if (Rinne) lager.Zeichne(dc, g, Art.Mulde, 8, null);
         for (int i = 0; i < Stuecke.Count; i++) {
             Rect r = Feld(i); Wahlstueck w = Stuecke[i]; bool an = i == gewaehlt; double rund = Rinne ? 6 : 7;
             if (Frei && Stil.Retro) Retro.Reiter(dc, r, an, i == unter);
+            else if (Stil.Retro) Retro.Werkzeug(dc, r, an, i == unter && IsEnabled, IsEnabled);
             else if (an) lager.Zeichne(dc, r, Art.Hell, rund, null); else if (!Rinne && !Frei) lager.Zeichne(dc, r, Art.Klar, rund, null);
             if (an && !IsEnabled && !Stil.Schlicht) dc.DrawRoundedRectangle(Toene.P(0x2F7F95, 0.30), null, r, rund, rund);
             Brush f = an ? Toene.Tinte : IsEnabled ? Toene.Text : Toene.Leise;
@@ -260,12 +271,13 @@ public class EisZahl : Canvas {
     protected override void OnRender(DrawingContext dc) {
         Rect r = new Rect(0, 0, ActualWidth, ActualHeight); dc.DrawRectangle(Brushes.Transparent, null, r); lager.Zeichne(dc, r, Art.Mulde, 8, null);
         feld.Opacity = Schrift.Unsichtbar ? 0 : 1;
-        if (!Schrift.Unsichtbar) {
+        if (Stil.Retro) { double m = Math.Floor(r.Height / 2); Retro.Pfeilknopf(dc, new Rect(r.Width - 18, 1, 17, m - 1), true, IsEnabled); Retro.Pfeilknopf(dc, new Rect(r.Width - 18, m, 17, r.Height - m - 1), false, IsEnabled); }
+        else if (!Schrift.Unsichtbar) {
             double x = r.Width - 14, y = r.Height / 2; Pen p = Toene.Stift(IsEnabled ? Toene.Text : Toene.Leise, 1.6);
             dc.DrawLine(p, new Point(x - 4, y - 4), new Point(x, y - 8)); dc.DrawLine(p, new Point(x, y - 8), new Point(x + 4, y - 4)); dc.DrawLine(p, new Point(x - 4, y + 4), new Point(x, y + 8)); dc.DrawLine(p, new Point(x, y + 8), new Point(x + 4, y + 4));
         }
         if (Schrift.Spuren != null) { double b = Schrift.Satz(feld.Text, 15, true, false, Toene.Text).Width; Schrift.Spuren.Add(new TextSpur { Wer = this, Ort = new Rect(3 + (r.Width - 26 - b) / 2, r.Height / 2 - 8, b, 16), Farbe = ((SolidColorBrush)feld.Foreground).Color, Text = feld.Text, Groesse = 15, Passt = b <= r.Width - 26 }); }
-        if (feld.IsKeyboardFocused) dc.DrawRoundedRectangle(null, Toene.Stift(Toene.Licht, 1.4), r, 8, 8);
+        if (feld.IsKeyboardFocused && !Stil.Retro) dc.DrawRoundedRectangle(null, Toene.Stift(Toene.Licht, 1.4), r, 8, 8);
     }
 }
 
@@ -277,25 +289,30 @@ public class EisListe : FrameworkElement {
     int Sicht { get { return Math.Max(1, (int)((ActualHeight - 6) / Hoch)); } }
     public int Gewaehlt { get { return gewaehlt; } set { gewaehlt = Math.Max(-1, Math.Min(Zeilen.Count - 1, value)); if (gewaehlt >= 0) erste = Math.Max(gewaehlt - Sicht + 1, Math.Min(erste, gewaehlt)); InvalidateVisual(); if (Geaendert != null) Geaendert(this, EventArgs.Empty); } }
     protected override void OnMouseWheel(MouseWheelEventArgs e) { erste = Math.Max(0, Math.Min(Zeilen.Count - Sicht, erste - Math.Sign(e.Delta))); InvalidateVisual(); e.Handled = true; }
-    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) { Focus(); int i = erste + (int)((e.GetPosition(this).Y - 3) / Hoch); Gewaehlt = i < Zeilen.Count ? i : -1; e.Handled = true; }
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) {
+        Focus(); Point p = e.GetPosition(this); e.Handled = true;
+        if (Stil.Retro && Zeilen.Count > Sicht && p.X > ActualWidth - 19) { erste = Math.Max(0, Math.Min(Zeilen.Count - Sicht, erste + (p.Y < ActualHeight / 2 ? -1 : 1))); InvalidateVisual(); return; }      // Bildlaufleiste
+        int i = erste + (int)((e.GetPosition(this).Y - 3) / Hoch); Gewaehlt = i < Zeilen.Count ? i : -1; e.Handled = true; }
     protected override void OnKeyDown(KeyEventArgs e) { if (e.Key == Key.Up && gewaehlt > 0) { Gewaehlt--; e.Handled = true; } else if (e.Key == Key.Down) { Gewaehlt++; e.Handled = true; } }
     protected override void OnRender(DrawingContext dc) {
         Rect g = new Rect(0, 0, ActualWidth, ActualHeight); dc.DrawRectangle(Brushes.Transparent, null, g); lager.Zeichne(dc, g, Art.Mulde, 9, null);
         Brush grund = IsEnabled ? Toene.Text : Toene.Leise; bool voll = Zeilen.Count > Sicht;
         if (Zeilen.Count == 0) Schrift.Zeile(dc, this, LeerText, 13, false, false, Toene.Leise, g, 0);
         for (int k = 0; k < Sicht && erste + k < Zeilen.Count; k++) {
-            int i = erste + k; bool blau = Stil.Retro && i == gewaehlt && IsEnabled; Brush f = blau ? Retro.Weiss : grund; Rect r = new Rect(3, 3 + k * Hoch, g.Width - (voll ? 14 : 6), Hoch);
+            int i = erste + k; bool blau = Stil.Retro && i == gewaehlt && IsEnabled; Brush f = blau ? Retro.Weiss : grund; Rect r = new Rect(3, 3 + k * Hoch, g.Width - (voll ? Stil.Retro ? 22 : 14 : 6), Hoch);
             if (blau) dc.DrawRectangle(Retro.Auswahl, null, r);
+            else if (Stil.Retro) { if (i == gewaehlt) dc.DrawRectangle(Retro.Grund, null, r); }
             else if (i == gewaehlt) {
                 lager.Zeichne(dc, new Rect(r.X, r.Y, r.Width, r.Height), Stil.Schlicht ? Art.Hell : Art.Klar, 7, null);
                 dc.DrawRoundedRectangle(Toene.Licht, null, new Rect(r.X + 5, r.Y + 7, 3, r.Height - 14), 1.5, 1.5);
             } else if (k > 0 && i - 1 != gewaehlt) dc.DrawLine(Toene.Stift(Toene.P(Stil.Schlicht ? 0x000000 : 0xBFF4FF, 0.13), 1), new Point(r.X + 12, r.Y + 0.5), new Point(r.Right - 12, r.Y + 0.5));
-            Bildchen.Zeichne(dc, Zeilen[i].Symbol, new Point(r.X + 23, r.Y + r.Height / 2), i == gewaehlt && !blau ? Toene.Licht : f, 0.92);
-            Schrift.Zeile(dc, this, Zeilen[i].Links, 13.5, false, i == gewaehlt, f, new Rect(r.X + 38, r.Y, 180, r.Height), -1);
+            Bildchen.Zeichne(dc, Zeilen[i].Symbol, new Point(r.X + 23, r.Y + r.Height / 2), i == gewaehlt && !Stil.Retro ? Toene.Licht : f, 0.92);
+            Schrift.Zeile(dc, this, Zeilen[i].Links, 13.5, false, i == gewaehlt && !Stil.Retro, f, new Rect(r.X + 38, r.Y, 180, r.Height), -1);
             Schrift.Zeile(dc, this, Zeilen[i].Rechts, 13, false, false, blau ? f : i == gewaehlt ? Toene.Text : Toene.Leise, new Rect(r.Right - 152, r.Y, 142, r.Height), 1);
         }
-        if (voll) { double h = g.Height - 14, t = h * Sicht / Zeilen.Count; dc.DrawRoundedRectangle(Toene.P(Stil.Schlicht ? 0x6A6A6A : 0xBFF4FF, 0.55), null, new Rect(g.Width - 9, 7 + h * erste / Zeilen.Count, 3, t), 1.5, 1.5); }
-        if (IsKeyboardFocused) dc.DrawRoundedRectangle(null, Toene.Stift(Toene.Licht, 1.4), g, 9, 9);
+        if (voll && Stil.Retro) Retro.Laufleiste(dc, new Rect(g.Width - 18, 1, 17, g.Height - 2), (double)erste / (Zeilen.Count - Sicht), (double)Sicht / Zeilen.Count);
+        else if (voll) { double h = g.Height - 14, t = h * Sicht / Zeilen.Count; dc.DrawRoundedRectangle(Toene.P(Stil.Schlicht ? 0x6A6A6A : 0xBFF4FF, 0.55), null, new Rect(g.Width - 9, 7 + h * erste / Zeilen.Count, 3, t), 1.5, 1.5); }
+        if (IsKeyboardFocused && !Stil.Retro) dc.DrawRoundedRectangle(null, Toene.Stift(Toene.Licht, 1.4), g, 9, 9);
     }
 }
 
@@ -303,11 +320,12 @@ public class EisMulde : FrameworkElement { readonly Lager lager; public EisMulde
 
 // Reiner Text auf ruhigem Eis
 public class EisText : FrameworkElement {
-    string text = ""; public double Groesse = 13; public bool Kopf, Fett; public Brush Farbe = Toene.Text; public int Seite = -1; public Zeichen Symbol;
+    string text = ""; public double Groesse = 13; public bool Kopf, Fett; public Brush Farbe = Toene.Text; public int Seite = -1; public Zeichen Symbol; public Brush Auf; public double Rand;      // Auf: deckt die Rahmenlinie hinter einem Gruppentitel ab
     public EisText() { IsHitTestVisible = false; }
-    public EisText(string t, double g, bool kopf, Brush f, int seite) : this() { text = t; Groesse = g; Kopf = kopf; Fett = kopf; Farbe = f; Seite = seite; if (Stil.Retro && kopf && g == 16) { Groesse = 14; Farbe = Toene.Licht; } }
+    public EisText(string t, double g, bool kopf, Brush f, int seite) : this() { text = t; Groesse = g; Kopf = kopf; Fett = kopf; Farbe = f; Seite = seite; if (Stil.Retro && kopf && g == 16) { Groesse = 13; Fett = false; Farbe = Toene.Licht; } }
     public string Text { get { return text; } set { if (text == value) return; text = value; InvalidateVisual(); } }
     protected override void OnRender(DrawingContext dc) {
+        if (Auf != null) dc.DrawRectangle(Auf, null, new Rect(-4, 0, Schrift.Satz(text, Groesse, Kopf, Fett, Farbe).Width + 4 + Rand, ActualHeight));
         double x = 0; if (Symbol != Zeichen.Ohne) { double b = Schrift.Satz(text, Groesse, Kopf, Fett, Farbe).Width; Bildchen.Zeichne(dc, Symbol, new Point(Seite > 0 ? ActualWidth - b - 14 : 8, ActualHeight / 2), Farbe, 0.8); if (Seite < 0) x = 21; }
         Schrift.Zeile(dc, this, text, Groesse, Kopf, Fett, Farbe, new Rect(x, 0, Math.Max(1, ActualWidth - x), ActualHeight), Seite);
     }

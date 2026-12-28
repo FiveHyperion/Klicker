@@ -21,6 +21,8 @@ public partial class KlickerFenster : Window {
     [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Kasten r);
+    [DllImport("user32.dll")] static extern int SetWindowRgn(IntPtr h, IntPtr form, bool neu);
+    [DllImport("gdi32.dll")] static extern IntPtr CreateRoundRectRgn(int l, int o, int r, int u, int b, int h);
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int was, ref int wert, int groesse);
 
     const int Hotkey = 0x0312;
@@ -99,7 +101,7 @@ public partial class KlickerFenster : Window {
         double rand = Stil.Klassik ? SystemParameters.WindowCaptionHeight + 14 : 0, k = Math.Min(1, (SystemParameters.WorkArea.Height - rand) / a.Height);
         a.LayoutTransform = k < 1 ? new ScaleTransform(k, k) : null;
         Content = a;
-        if (quelle != null) Male(k);
+        if (quelle != null) { Forme(); Male(k); }
     }
     // Zuerst die sichtbare Seite, die anderen danach.
     void Male(double masstab) {
@@ -393,13 +395,20 @@ public partial class KlickerFenster : Window {
         base.OnSourceInitialized(e);
         quelle = (HwndSource)PresentationSource.FromVisual(this);
         quelle.AddHook(Nachricht);
-        int rund = 2; try { DwmSetWindowAttribute(quelle.Handle, 33, ref rund, 4); } catch (Exception) { }       // runde Ecken ab Windows 11
+        Forme();
         SchalterAnmelden();
         ScaleTransform s = a.LayoutTransform as ScaleTransform;
         Male(s == null ? 1 : s.ScaleX);
         takt.Start(); StelleBildtakt(); Zeige();
     }
+    // Retro ist nur oben rund wie frueher, alle anderen bekommen die runden Ecken von Windows 11.
+    void Forme() {
+        int rund = Stil.Retro ? 1 : 2; try { DwmSetWindowAttribute(quelle.Handle, 33, ref rund, 4); } catch (Exception) { }
+        Kasten k; if (!Stil.Retro || !GetWindowRect(quelle.Handle, out k)) { SetWindowRgn(quelle.Handle, IntPtr.Zero, true); return; }
+        int b = k.R - k.L, q = (int)Math.Round(14.0 * b / 460); SetWindowRgn(quelle.Handle, CreateRoundRectRgn(0, 0, b + 1, k.U - k.O + 2 * q, q, q), true);
+    }
     IntPtr Nachricht(IntPtr h, int msg, IntPtr w, IntPtr l, ref bool erledigt) {
+        if (msg == 5 && quelle != null) Forme();      // Groesse geaendert
         if (msg == Hotkey) { Umschalten(); erledigt = true; }
         return IntPtr.Zero;
     }

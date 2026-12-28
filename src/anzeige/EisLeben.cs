@@ -85,7 +85,7 @@ public class PolarDiagramm : FrameworkElement, IBewegt {
 // Norbert steht im Bild: ganze Pixel, aber im Licht der Nacht. Die Zeichnung selbst kommt unveraendert aus Norbert.cs.
 public class NorbertFigur : FrameworkElement, IBewegt {
     Laune laune = Laune.Bereit; int nr, letzte = -1; public bool WarmesLicht; public event EventHandler Gestreichelt;
-    public NorbertFigur() { Cursor = Cursors.Hand; System.Windows.Automation.AutomationProperties.SetName(this, "Norbert"); }
+    public NorbertFigur() { Cursor = Stil.Retro ? Cursors.Arrow : Cursors.Hand; System.Windows.Automation.AutomationProperties.SetName(this, "Norbert"); }
     public Laune Laune { get { return laune; } set { if (laune == value) return; laune = value; nr = 0; InvalidateVisual(); } }
     public int Bild { get { return nr; } set { nr = value; InvalidateVisual(); } }
     public void Schritt(double t) { int n = (int)(t * 10); if (n == letzte) return; letzte = n; nr = (nr + 1) % 36000; InvalidateVisual(); }
@@ -118,16 +118,17 @@ public class Schneeblase : FrameworkElement {
     public Schneeblase() { lager = new Lager(this); IsHitTestVisible = false; }
     public string Text { get { return text; } set { if (text == value) return; text = value; System.Windows.Automation.AutomationProperties.SetName(this, value); InvalidateVisual(); } }
     protected override void OnRender(DrawingContext dc) {
-        double w = Schrift.Satz(text, 13.5, false, !Stil.Retro, Toene.Tinte).Width; double b = Stil.Retro ? ActualWidth : Math.Min(Hoechstens, Math.Ceiling(w / 6) * 6 + 34);
+        if (Stil.Retro) { Schrift.Zeile(dc, this, text, 13, false, Warnung, Warnung ? Toene.P(0x9A1C00, 1) : Toene.Text, new Rect(8, 0, ActualWidth - 16, ActualHeight), -1); return; }     // Statusleiste
+        double w = Schrift.Satz(text, 13.5, false, true, Toene.Tinte).Width; double b = Math.Min(Hoechstens, Math.Ceiling(w / 6) * 6 + 34);
         lager.Zeichne(dc, new Rect(0, 0, b, ActualHeight), Art.Schnee, 9, Zipfel);
-        Schrift.Zeile(dc, this, text, 13.5, false, !Stil.Retro, Warnung ? Toene.P(0x7A1F00, 1) : Toene.Tinte, new Rect(14, 0, b - 28, ActualHeight), 0);
+        Schrift.Zeile(dc, this, text, 13.5, false, true, Warnung ? Toene.P(0x7A1F00, 1) : Toene.Tinte, new Rect(14, 0, b - 28, ActualHeight), 0);
     }
 }
 
 // Der eine grosse Schalter: eine Lampe, eingefroren im Eisblock. Bernstein heisst bereit, Glut heisst laeuft.
 public class Lampenblock : Button, IBewegt {
     readonly Lager lager; bool laeuft; string text = "Start", taste = "F6"; double puls;
-    public Lampenblock() { lager = new Lager(this); Template = null; FocusVisualStyle = null; Cursor = Cursors.Hand; }
+    public Lampenblock() { lager = new Lager(this); Template = null; FocusVisualStyle = null; Cursor = Stil.Retro ? Cursors.Arrow : Cursors.Hand; }
     public bool Laeuft { get { return laeuft; } set { laeuft = value; InvalidateVisual(); } }
     public string Text { get { return text; } set { if (text == value) return; text = value; System.Windows.Automation.AutomationProperties.SetName(this, value); InvalidateVisual(); } }
     public string Taste { get { return taste; } set { taste = value; InvalidateVisual(); } }
@@ -135,6 +136,7 @@ public class Lampenblock : Button, IBewegt {
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e) { base.OnPropertyChanged(e); if (e.Property == IsMouseOverProperty || e.Property == IsPressedProperty || e.Property == IsKeyboardFocusedProperty) InvalidateVisual(); }
     protected override void OnRender(DrawingContext dc) {
         double b = ActualWidth, h = ActualHeight; Rect r = new Rect(0, 0, b, h); dc.DrawRectangle(Brushes.Transparent, null, r);
+        if (Stil.Retro) { Retro.Startleiste(dc, this, RenderSize, text, taste, laeuft, IsMouseOver, IsPressed, IsKeyboardFocused); return; }
         lager.Zeichne(dc, r, laeuft ? Art.Glut : Art.Laterne, 13, null); Brush f = laeuft ? Toene.TinteGlut : Toene.TinteWarm;
         if (!Stil.Schlicht && (puls > 0 || IsMouseOver)) { RadialGradientBrush g = new RadialGradientBrush(Color.FromArgb((byte)(70 * puls + (IsMouseOver ? 60 : 0)), 255, 244, 214), Color.FromArgb(0, 255, 244, 214)); dc.DrawRoundedRectangle(g, null, new Rect(10, 9, b - 20, h - 18), 6, 6); }
         if (IsPressed) dc.PushTransform(new TranslateTransform(0, 1.5));
@@ -142,7 +144,7 @@ public class Lampenblock : Button, IBewegt {
         Bildchen.Zeichne(dc, laeuft ? Zeichen.Stopp : Zeichen.Start, new Point(x + 9, h / 2), f, 1.35);
         Schrift.Zeile(dc, this, text, g0, true, true, f, new Rect(x + 32, 0, w + 4, h), -1);
         // Tastenkappe, in den Block geschnitten
-        Rect k = new Rect(b - 68, h / 2 - 16, 44, 32); dc.DrawRoundedRectangle(Stil.Retro ? Toene.P(0x000000, 0.22) : Toene.P(0xFFFFFF, 0.34), Toene.Stift(f, 1.5), k, Stil.Retro ? 3 : 7, Stil.Retro ? 3 : 7); if (!Stil.Retro) dc.DrawLine(Toene.Stift(Toene.P(0xFFFFFF, 0.85), 1.4), new Point(k.X + 7, k.Y + 2.6), new Point(k.Right - 7, k.Y + 2.6));
+        Rect k = new Rect(b - 68, h / 2 - 16, 44, 32); dc.DrawRoundedRectangle(Toene.P(0xFFFFFF, 0.34), Toene.Stift(f, 1.5), k, 7, 7); dc.DrawLine(Toene.Stift(Toene.P(0xFFFFFF, 0.85), 1.4), new Point(k.X + 7, k.Y + 2.6), new Point(k.Right - 7, k.Y + 2.6));
         Schrift.Zeile(dc, this, taste, 17, true, true, f, k, 0);
         if (IsPressed) dc.Pop();
         if (IsKeyboardFocused) dc.DrawRoundedRectangle(null, Toene.Stift(Toene.Licht, 2), new Rect(-4, -4, b + 8, h + 8), 12, 12);
@@ -169,9 +171,9 @@ public class Lichtrohr : FrameworkElement {
     public Lichtrohr() { lager = new Lager(this); IsHitTestVisible = false; }
     public double Anteil { get { return anteil; } set { double w = Math.Max(0, Math.Min(1, value)); if (w == anteil) return; anteil = w; InvalidateVisual(); } }
     protected override void OnRender(DrawingContext dc) {
+        if (Stil.Retro) { Retro.Balken(dc, new Rect(RenderSize), anteil, Warm); return; }
         double b = ActualWidth, h = ActualHeight; lager.Zeichne(dc, new Rect(0, 0, b, h), Art.Mulde, h / 2, null); if (anteil <= 0) return;
         double w = Math.Max(h - 4, (b - 4) * anteil), r = (h - 4) / 2; Rect f = new Rect(2, 2, w, h - 4);
-        if (Stil.Retro) { Retro.Balken(dc, f, Warm); return; }
         if (Stil.Schlicht) { dc.DrawRectangle(Toene.P(Warm ? 0xD9534F : 0x06B025, 1), null, f); return; }
         LinearGradientBrush g = Warm ? new LinearGradientBrush(Color.FromRgb(0xD9, 0x4B, 0x3E), Color.FromRgb(0xFF, 0x9A, 0x6B), 0) : new LinearGradientBrush(Color.FromRgb(0x1C, 0x8F, 0x86), Color.FromRgb(0x8D, 0xFF, 0xBE), 0);
         dc.DrawRoundedRectangle(g, null, f, r, r);
@@ -197,7 +199,7 @@ public class Zapfenwoche : FrameworkElement {
             if (!Stil.Polar) {      // schlichte Balken von unten
                 double hb = Math.Max(2, (platz + 4) * Tage[i].Klicks / max), unten = ActualHeight - 2;
                 Brush fb = Stil.Schlicht ? Toene.P(Stil.Retro ? heute ? 0x316AC5 : 0x9DB9EB : heute ? 0x0078D7 : 0x8FC1EA, 1) : Toene.P(heute ? 0xA6FFCB : 0x7CC4D6, heute ? 0.95 : 0.7);
-                dc.DrawRoundedRectangle(fb, null, new Rect(m - feld * 0.27, unten - hb, feld * 0.54, hb), Stil.Schlicht ? 0 : 3, Stil.Schlicht ? 0 : 3);
+                dc.DrawRoundedRectangle(fb, Stil.Retro ? Toene.Stift(Toene.P(0x003C74, 1), 1) : null, new Rect(m - feld * 0.27, unten - hb, feld * 0.54, hb), Stil.Schlicht ? 0 : 3, Stil.Schlicht ? 0 : 3);
                 Schrift.Zeile(dc, this, Tage[i].Klicks == 0 ? "0" : Kurz(Tage[i].Klicks), 12.5, true, heute, heute ? Toene.Licht : Toene.Text, new Rect(feld * i, unten - hb - 18, feld, 17), 0);
                 continue;
             }
@@ -229,7 +231,7 @@ public class Fund { public string Name, Text, Wann, Kurz; public double Fortschr
 // Erfolge stecken im Eis. Der Fortschritt taut die Zelle von unten her auf.
 public class Fundkammer : FrameworkElement {
     readonly Lager lager; public readonly List<Fund> Alle = new List<Fund>(); int gewaehlt, unter = -1; public int Spalten = 9; public event EventHandler Geaendert;
-    public Fundkammer() { lager = new Lager(this); Focusable = true; FocusVisualStyle = null; Cursor = Cursors.Hand; }
+    public Fundkammer() { lager = new Lager(this); Focusable = true; FocusVisualStyle = null; Cursor = Stil.Retro ? Cursors.Arrow : Cursors.Hand; }
     public int Gewaehlt { get { return gewaehlt; } set { if (value < 0 || value >= Alle.Count) return; gewaehlt = value; InvalidateVisual(); if (Geaendert != null) Geaendert(this, EventArgs.Empty); } }
     Rect Feld(int i) { double l = 5, b = Math.Floor((ActualWidth - l * (Spalten - 1)) / Spalten); return new Rect(Math.Round((i % Spalten) * (ActualWidth + l) / Spalten), (i / Spalten) * (b + l), b, b); }
     int Bei(Point p) { for (int i = 0; i < Alle.Count; i++) if (Feld(i).Contains(p)) return i; return -1; }
@@ -249,6 +251,7 @@ public class Fundkammer : FrameworkElement {
             if (f.Kurz != null && f.Symbol == Zeichen.Ohne) Schrift.Zeile(dc, this, f.Kurz, f.Kurz.Length > 3 ? 13 : 15, true, true, b, r, 0);
             else if (f.Kurz != null) { Bildchen.Zeichne(dc, f.Symbol, new Point(r.X + r.Width / 2, r.Y + 13), b, 0.8); Schrift.Zeile(dc, this, f.Kurz, 12, true, true, b, new Rect(r.X, r.Y + 21, r.Width, 17), 0); }
             else Bildchen.Zeichne(dc, f.Symbol, new Point(r.X + r.Width / 2, r.Y + r.Height / 2), b, 1.15);
+            if (Stil.Retro) { if (i == gewaehlt || i == unter) dc.DrawRectangle(null, Toene.Stift(Toene.P(i == gewaehlt ? 0x316AC5 : 0xF2A83B, 1), 2), r); continue; }
             if (i == gewaehlt || i == unter) { Rect g = r; g.Inflate(2, 2); dc.DrawRoundedRectangle(null, Toene.Stift(Stil.Schlicht ? Toene.P(0x0078D7, i == gewaehlt ? 1 : 0.5) : i == gewaehlt ? Toene.P(0xFFFFFF, 1) : Toene.P(0xD5F7FF, 0.6), 1.8), g, 8.5, 8.5); }
         }
     }
@@ -257,9 +260,10 @@ public class Fundkammer : FrameworkElement {
 // Klicktest: jeder Klick schlaegt einen Riss in die Eisplatte.
 public class Hackeis : Button {
     readonly Lager lager; int schlaege; string text = "Klick mich!"; readonly List<Geometry> risse = new List<Geometry>(); double breit;
-    public Hackeis() { lager = new Lager(this); Template = null; FocusVisualStyle = null; Cursor = Cursors.Hand; ClickMode = ClickMode.Press; }
+    public Hackeis() { lager = new Lager(this); Template = null; FocusVisualStyle = null; Cursor = Stil.Retro ? Cursors.Arrow : Cursors.Hand; ClickMode = ClickMode.Press; }
     public int Schlaege { get { return schlaege; } set { schlaege = value; InvalidateVisual(); } }
     public string Text { get { return text; } set { text = value; System.Windows.Automation.AutomationProperties.SetName(this, value); InvalidateVisual(); } }
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e) { base.OnPropertyChanged(e); if (Stil.Retro && (e.Property == IsMouseOverProperty || e.Property == IsPressedProperty || e.Property == IsKeyboardFocusedProperty)) InvalidateVisual(); }
     void Baue() {
         breit = ActualWidth; risse.Clear();
         for (int i = 0; i < 40; i++) {
@@ -273,6 +277,7 @@ public class Hackeis : Button {
     }
     protected override void OnRender(DrawingContext dc) {
         double b = ActualWidth, h = ActualHeight; Rect r = new Rect(0, 0, b, h); dc.DrawRectangle(Brushes.Transparent, null, r); if (breit != b) Baue();
+        if (Stil.Retro) { Retro.Knopf(dc, r, IsEnabled, IsMouseOver, IsPressed, true, IsKeyboardFocused); Schrift.Zeile(dc, this, text, 22, true, true, Toene.Text, r, 0); return; }
         lager.Zeichne(dc, r, Art.Hell, 12, null); dc.PushClip(new RectangleGeometry(new Rect(5, 4, b - 10, h - 8), 9, 9));
         Pen dunkel = Toene.Stift(Toene.P(0x2A7D98, 0.75), 1), hell = Toene.Stift(Toene.P(0xFFFFFF, 0.95), 0.9);
         for (int i = 0; i < (Stil.Schlicht ? 0 : Math.Min(schlaege, risse.Count)); i++) { dc.DrawGeometry(null, dunkel, risse[i]); dc.PushTransform(new TranslateTransform(0.8, 1)); dc.DrawGeometry(null, hell, risse[i]); dc.Pop(); }

@@ -71,7 +71,7 @@ try {
     Pruefe "Fenster laesst sich verschieben ($($nach.L - $vor.L) Pixel)" ($nach.L -gt $vor.L)
 
     # Taste K waehlen und hinzufuegen (Retro hat oben eine 28 Pixel hohe Titelleiste)
-    Klick 85 498; Taste 0x4B; Klick 378 534
+    Klick 60 450; Taste 0x4B; Klick 385 353
 
     # Eigenes Ziel: Klicks und Tasten landen in einem leeren Textfeld
     $ziel = Start-Process powershell -PassThru -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-Command', "Add-Type -A System.Windows.Forms; `$f = New-Object Windows.Forms.Form; `$f.Text = 'KlickZiel'; `$f.StartPosition = 'Manual'; `$f.Left = 0; `$f.Top = 0; `$f.Width = 220; `$f.Height = 300; `$f.TopMost = `$true; `$t = New-Object Windows.Forms.TextBox; `$t.Multiline = `$true; `$t.Dock = 'Fill'; `$f.Controls.Add(`$t); `$f.Add_Shown({ `$f.Activate() }); [void]`$f.ShowDialog()"
@@ -89,7 +89,7 @@ try {
 
     # Themes umschalten: Optionen, dann Polarnacht, Ruhig und Klassik
     [void][Klicker.Live]::SetForegroundWindow($h); Start-Sleep -Milliseconds 300
-    Klick 228 53; Klick 251 244; Start-Sleep 2
+    Klick 197 55; Klick 150 317; Start-Sleep 2
     Pruefe 'Theme Polarnacht gewaehlt' ((Einstellung).stil -eq 1)
     Klick 57 24; Bild 'polarnacht'
     Klick 228 24; Klick 330 301; Start-Sleep 2

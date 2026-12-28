@@ -2,8 +2,9 @@
 
 ## 2026-12-28 21:02 - Version 0.4.0
 
-- Neues Theme Retro im Stil von Windows XP: schlicht, ohne Norbert, mit gruenem
-  Raster-Diagramm. Es ist die neue Voreinstellung (F-008).
+- Neues Theme Retro im Stil von Windows XP: Gruppenrahmen, Optionsfelder,
+  Startknopf in der Taskleiste, Statusleiste und Meldungsfenster, dazu ein gruenes
+  Raster-Diagramm und kein Norbert. Es ist die neue Voreinstellung (F-008).
 - Polarnacht, Ruhig und Klassik stehen weiter unter "Optionen". Wer in 0.3.0
   Ruhig oder Klassik gewaehlt hat, behaelt das Theme.
 

@@ -44,7 +44,8 @@ public static class Stil {
     }
     public static void Seite(DrawingContext dc, Buehne b) {
         Rect ganz = new Rect(b.RenderSize); HilfeKarte h = b as HilfeKarte;
-        if (h != null) { dc.DrawRectangle(Toene.P(0x000000, 0.38), null, ganz); dc.DrawRectangle(Retro ? Eis.Retro.Grund : weiss, Toene.Stift(Toene.P(Retro ? 0x0054E3 : 0x0078D7, 1), Retro ? 3 : 1), Scharf(h.Karte)); return; }
+        if (h != null && Retro) { Eis.Retro.Dialog(dc, h.Karte); return; }
+        if (h != null) { dc.DrawRectangle(Toene.P(0x000000, 0.38), null, ganz); dc.DrawRectangle(weiss, Toene.Stift(Toene.P(0x0078D7, 1), 1), Scharf(h.Karte)); return; }
         if (Retro) { Eis.Retro.Seite(dc, b); return; }
         dc.DrawRectangle(grund, null, ganz);
         foreach (Scheibe s in b.Jetzt.Scheiben) dc.DrawRoundedRectangle(null, gruppe, Scharf(s.Ort), 2, 2);

@@ -16,7 +16,7 @@ $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 & $csc /nologo /target:winexe /platform:anycpu /optimize+ /warn:4 /warnaserror+ /out:dist\Klicker.exe `
     /win32icon:src\klicker.ico /win32manifest:src\app.manifest `
     /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll `
-    src\Klicker.cs src\Selbsttest.cs obj\Version.cs
+    (Get-ChildItem src\*.cs).FullName obj\Version.cs
 if ($LASTEXITCODE) { throw 'Klicker.exe liess sich nicht bauen.' }
 "gebaut: dist\Klicker.exe $version"
 if ($Installer) {

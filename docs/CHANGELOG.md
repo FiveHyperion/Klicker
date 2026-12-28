@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-28 19:13 - Version 0.3.0
+
+- Neues dunkles Fenster mit drei Farben und grossem Startknopf (F-004).
+- Live-Wellen-Diagramm der letzten 30 Sekunden (F-004).
+- Tempo in Klicks pro Sekunde, drei Vorlagen, Eintraege lassen sich aendern.
+- Tempo-Muster Welle, Turbo-Rampe und Herzschlag, Auto-Stopp nach Klicks oder
+  Minuten, Countdown am Startknopf (F-005).
+- Seite "Spass" mit Raengen, 18 Erfolgen, Klicktest und Wochenstatistik (F-006).
+- Norbert als Maskottchen, Anleitung in drei Schritten und Fragezeichen (F-007).
+- Zeigt an, wenn der Klicker pausiert, weil er selbst das Ziel waere; klickt auch
+  nie in seine eigenen Auswahllisten.
+- Hohes Tempo wird genauer eingehalten.
+
 ## 2026-12-28 18:09 - Version 0.2.0
 
 - Eigenes Programm `Klicker.exe` mit Icon statt PowerShell-Skript.

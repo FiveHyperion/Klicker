@@ -45,4 +45,8 @@ Filename: "{app}\Klicker.exe"; Description: "{cm:LaunchProgram,Klicker}"; Flags:
 
 [UninstallDelete]
 Type: files; Name: "{userappdata}\Klicker\einstellungen.json"
+Type: files; Name: "{userappdata}\Klicker\statistik.json"
+Type: files; Name: "{userappdata}\Klicker\statistik.json.alt"
+Type: files; Name: "{userappdata}\Klicker\erfolge.json"
+Type: files; Name: "{userappdata}\Klicker\erfolge.json.alt"
 Type: dirifempty; Name: "{userappdata}\Klicker"

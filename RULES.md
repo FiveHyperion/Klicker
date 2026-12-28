@@ -3,9 +3,9 @@
 ## 1. Oberste Regel
 
 - Kein Netzwerk, kein Autostart, keine Administratorrechte. Das Programm
-  schreibt nur `%APPDATA%\Klicker\einstellungen.json`; nur der Installer legt
+  schreibt nur in `%APPDATA%\Klicker` (Einstellungen, Statistik, Erfolge); nur der Installer legt
   den ueblichen Eintrag fuer die Deinstallation an.
-- Der Klicker laeuft nur, wenn ich ihn mit der Start-Taste einschalte, und
+- Der Klicker laeuft nur, wenn ich ihn mit Start-Taste oder Startknopf einschalte, und
   klickt nie in sein eigenes Fenster.
 - Keine Umgehung von Anti-Cheat und keine Tarnung.
 

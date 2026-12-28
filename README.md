@@ -19,12 +19,21 @@ geloescht.
 
 ## Bedienen
 
-1. Taste oder Maustaste waehlen (voreingestellt: W).
-2. Abstand in Millisekunden einstellen (100 = 10-mal pro Sekunde, Minimum 10).
-3. "Hinzufuegen", bei Bedarf wiederholen.
-4. Ins Zielprogramm wechseln, F6 startet und stoppt (F6 bis F10 waehlbar).
+![Klicken, Spass und Hilfe](docs/bilder/klicker.png)
 
-Tasten, Abstaende und Start-Taste werden beim Schliessen gespeichert.
+Beim ersten Start erklaert Norbert, die Robbe im Hoodie, alles in drei
+Schritten. Danach helfen die kleinen Fragezeichen.
+
+1. Voreingestellt ist die linke Maustaste, 10-mal pro Sekunde. Unten laesst
+   sich jede Taste oder Maustaste mit eigenem Tempo hinzufuegen oder aendern.
+2. Ins Zielprogramm wechseln, F6 startet und stoppt (F6 bis F10 waehlbar). Der
+   Startknopf wartet 3 Sekunden, damit Zeit zum Wechseln bleibt.
+3. Auf Wunsch: Tempo-Muster (Welle, Turbo-Rampe, Herzschlag) und Auto-Stopp nach
+   Klicks oder Minuten.
+
+Auf der Seite "Spass" gibt es Raenge, 18 Erfolge, einen Klicktest und die
+Klicks der letzten sieben Tage. Farben, Klaenge und Norbert stehen unter
+"Optionen". Alles wird nur auf dem eigenen PC gespeichert.
 
 ## Grenzen
 

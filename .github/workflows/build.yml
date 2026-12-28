@@ -21,6 +21,8 @@ jobs:
         run: .\build.ps1 -Installer
       - name: Selbsttest
         run: .\tests\Test-Programm.ps1
+      - name: Statistik, Erfolge und Muster testen
+        run: .\tests\Test-Spass.ps1
       - name: Installer testen
         run: .\tests\Test-Installer.ps1
       - uses: actions/upload-artifact@v7

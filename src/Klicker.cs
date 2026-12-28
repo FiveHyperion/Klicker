@@ -30,6 +30,17 @@ public class Aktion {
     public static Aktion FuerTaste(Keys t, int ms) {
         return new Aktion { Taste = (int)t, AbstandMs = ms, Name = "Taste " + t };
     }
+    // Ganze Klicks pro Sekunde, die genau diesen Abstand ergeben, sonst 0
+    public int ProSekunde {
+        get { int n = (int)Math.Round(1000.0 / AbstandMs); return n > 0 && AusProSekunde(n) == AbstandMs ? n : 0; }
+    }
+    public static int AusProSekunde(int n) { return (int)Math.Round(1000.0 / n); }
+    public string Tempo {
+        get {
+            if (ProSekunde > 0) return ProSekunde + " pro Sekunde";
+            return AbstandMs % 1000 == 0 ? "alle " + AbstandMs / 1000 + " s" : "alle " + AbstandMs + " ms";
+        }
+    }
     public override string ToString() { return Name + "  -  alle " + AbstandMs + " ms"; }
 }
 
@@ -51,11 +62,18 @@ public static class Eingabe {
     [DllImport("user32.dll")] static extern bool GetCursorPos(out PUNKT p);
     [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(PUNKT p);
     [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint id);
 
     public static IntPtr FensterUnterMaus() {
         PUNKT p; GetCursorPos(out p);
         return GetAncestor(WindowFromPoint(p), 2);
     }
+    // Auch Auswahllisten und Meldungen des Klickers zaehlen als eigene Fenster.
+    public static bool GehoertUns(IntPtr fenster) {
+        uint id; GetWindowThreadProcessId(fenster, out id);
+        return id == eigeneId;
+    }
+    static readonly uint eigeneId = (uint)Process.GetCurrentProcess().Id;
     public static IntPtr AktivesFenster() { return GetForegroundWindow(); }
 
     static bool Erweitert(int vk) {
@@ -86,24 +104,63 @@ public static class Eingabe {
     }
 }
 
+// Jede Aktion laeuft in einem eigenen Faden. Diese Faeden zaehlen nur, alles andere macht das Fenster.
 public class Motor {
+    [StructLayout(LayoutKind.Sequential)]
+    struct DROSSEL { public uint Version, Maske, Zustand; }
+    [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
+    [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);
+    [DllImport("kernel32.dll")] static extern bool SetProcessInformation(IntPtr p, int was, ref DROSSEL d, int groesse);
+    // Windows rundet Wartezeiten sonst auf 16 ms und drosselt verdeckte Fenster, dann waeren 50 pro Sekunde nicht moeglich.
+    static void GenaueZeit(bool an) {
+        if (!an) { timeEndPeriod(1); return; }
+        timeBeginPeriod(1);
+        DROSSEL d = new DROSSEL(); d.Version = 1; d.Maske = 4;
+        try { SetProcessInformation(Process.GetCurrentProcess().Handle, 4, ref d, Marshal.SizeOf(typeof(DROSSEL))); }
+        catch (EntryPointNotFoundException) { }     // Windows 7
+    }
     readonly List<Thread> faeden = new List<Thread>();
     ManualResetEvent stopp;
-    long anzahl;
+    Aktion[] aktionen = new Aktion[0];
+    long[] staende = new long[0];
+    bool[] wartet = new bool[0];
+    long anzahl, vergeben, maxKlicks, maxMs;
+    MusterArt muster;
+    Stopwatch uhr = new Stopwatch();
+    volatile bool fertig;
     public volatile bool Laeuft;
-    public IntPtr EigenesFenster;   // hier wird nie geklickt oder getippt
     public IntPtr NurFenster;       // nur fuer den Selbsttest
-    public long Anzahl { get { return Interlocked.Read(ref anzahl); } }
 
-    public void Start(List<Aktion> liste) {
+    public long Anzahl { get { return Interlocked.Read(ref anzahl); } }
+    public long LaufzeitMs { get { return uhr.ElapsedMilliseconds; } }
+    // Grenze erreicht: es wird nichts mehr gesendet, das Fenster ruft dann Stop auf.
+    public bool Fertig { get { return fertig; } }
+    // Alle Aktionen warten, weil der Klicker selbst das Ziel waere.
+    public bool Pausiert { get { return Laeuft && wartet.Length > 0 && Array.TrueForAll(wartet, delegate(bool w) { return w; }); } }
+    // Zaehler je Aktionsname seit dem Start; gleiche Namen werden zusammengezaehlt.
+    public Dictionary<string, long> Staende() {
+        Dictionary<string, long> d = new Dictionary<string, long>();
+        for (int i = 0; i < aktionen.Length; i++) {
+            long bisher; d.TryGetValue(aktionen[i].Name, out bisher);
+            d[aktionen[i].Name] = bisher + Interlocked.Read(ref staende[i]);
+        }
+        return d;
+    }
+
+    public void Start(List<Aktion> liste) { Start(liste, MusterArt.Konstant, 0, 0); }
+    // klicks und ms: 0 heisst ohne Grenze
+    public void Start(List<Aktion> liste, MusterArt art, long klicks, long ms) {
         if (Laeuft || liste.Count == 0) return;
-        Interlocked.Exchange(ref anzahl, 0);
+        anzahl = vergeben = 0; maxKlicks = klicks; maxMs = ms; muster = art; fertig = false;
+        aktionen = liste.ToArray(); staende = new long[aktionen.Length]; wartet = new bool[aktionen.Length];
         faeden.Clear();
         stopp = new ManualResetEvent(false);
+        GenaueZeit(true);
+        uhr = Stopwatch.StartNew();
         Laeuft = true;
-        foreach (Aktion a in liste) {
-            Aktion b = a; ManualResetEvent s = stopp;
-            Thread t = new Thread(delegate() { Schleife(b, s); });
+        for (int i = 0; i < aktionen.Length; i++) {
+            int nr = i; ManualResetEvent s = stopp;
+            Thread t = new Thread(delegate() { Schleife(nr, s); });
             t.IsBackground = true;
             faeden.Add(t);
             t.Start();
@@ -111,24 +168,40 @@ public class Motor {
     }
     public void Stop() {
         if (!Laeuft) return;
-        Laeuft = false;
         stopp.Set();
         foreach (Thread t in faeden) t.Join(500);
+        uhr.Stop();
+        GenaueZeit(false);
+        Laeuft = false;
     }
     bool Erlaubt(Aktion a) {
         IntPtr ziel = a.Maus ? Eingabe.FensterUnterMaus() : Eingabe.AktivesFenster();
         if (NurFenster != IntPtr.Zero) return ziel == NurFenster;
-        return ziel != EigenesFenster;
+        return !Eingabe.GehoertUns(ziel);
     }
-    void Schleife(Aktion a, ManualResetEvent s) {
-        int halten = Math.Max(1, Math.Min(25, a.AbstandMs / 2));
-        Stopwatch uhr = Stopwatch.StartNew();
+    void Schleife(int nr, ManualResetEvent s) {
+        Aktion a = aktionen[nr];
         long naechster = 0;
         while (!s.WaitOne(0)) {
-            if (Erlaubt(a) && Eingabe.Druecke(a, halten)) Interlocked.Increment(ref anzahl);
-            naechster += a.AbstandMs;
+            if (maxMs > 0 && uhr.ElapsedMilliseconds >= maxMs) { fertig = true; s.Set(); return; }
+            int ms = Muster.Intervall(muster, a.AbstandMs, uhr.ElapsedMilliseconds);
+            wartet[nr] = !Erlaubt(a);
+            // Erst einen Klick reservieren, dann senden: so geht auch bei mehreren Aktionen keiner zu viel raus.
+            if (!wartet[nr]) {
+                if (maxKlicks > 0 && Interlocked.Increment(ref vergeben) > maxKlicks) {
+                    Interlocked.Decrement(ref vergeben);
+                    if (s.WaitOne(10)) return;
+                    continue;
+                }
+                if (Eingabe.Druecke(a, Math.Max(1, Math.Min(25, ms / 2)))) {
+                    Interlocked.Increment(ref staende[nr]);
+                    if (Interlocked.Increment(ref anzahl) >= maxKlicks && maxKlicks > 0) { fertig = true; s.Set(); return; }
+                } else if (maxKlicks > 0) Interlocked.Decrement(ref vergeben);
+            }
+            naechster += ms;
             long rest = naechster - uhr.ElapsedMilliseconds;
             if (rest < 0) { naechster = uhr.ElapsedMilliseconds; rest = 1; }
+            if (maxMs > 0) rest = Math.Min(rest, Math.Max(0, maxMs - uhr.ElapsedMilliseconds));
             if (s.WaitOne((int)rest)) return;
         }
     }
@@ -138,6 +211,24 @@ public class Motor {
 public class Einstellungen {
     public Keys Schalter = Keys.F6;
     public List<Aktion> Aktionen = new List<Aktion>();
+    public MusterArt Muster = MusterArt.Konstant;
+    public int StoppArt;            // 0 nie, 1 nach Klicks, 2 nach Minuten
+    public int StoppWert = 100;
+    public int Thema;
+    public bool Klaenge;            // erst an, wenn man es will
+    public bool Norbert = true;
+    public bool HilfeGesehen;
+    public int BesterTest;          // Rekord im Klicktest, Klicks in 5 Sekunden
+    public const int MaxStopp = 1000000;
+
+    static int Zahl(Dictionary<string, object> d, string name, int von, int bis, int sonst) {
+        object w;
+        return d.TryGetValue(name, out w) && w is int && (int)w >= von && (int)w <= bis ? (int)w : sonst;
+    }
+    static bool Ja(Dictionary<string, object> d, string name, bool sonst) {
+        object w;
+        return d.TryGetValue(name, out w) && w is bool ? (bool)w : sonst;
+    }
 
     public static string StandardDatei {
         get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Klicker", "einstellungen.json"); }
@@ -150,7 +241,15 @@ public class Einstellungen {
             Dictionary<string, object> d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(datei));
             if (d == null) return e;
             object wert;
-            if (d.TryGetValue("schalter", out wert) && wert is int && (int)wert >= (int)Keys.F6 && (int)wert <= (int)Keys.F10) e.Schalter = (Keys)(int)wert;
+            e.Schalter = (Keys)Zahl(d, "schalter", (int)Keys.F6, (int)Keys.F10, (int)Keys.F6);
+            e.Muster = (MusterArt)Zahl(d, "muster", 0, (int)MusterArt.Herzschlag, 0);
+            e.StoppArt = Zahl(d, "stoppArt", 0, 2, 0);
+            e.StoppWert = Zahl(d, "stoppWert", 1, MaxStopp, 100);
+            e.Thema = Zahl(d, "thema", 0, 99, 0);
+            e.Klaenge = Ja(d, "klaenge", false);
+            e.Norbert = Ja(d, "norbert", true);
+            e.HilfeGesehen = Ja(d, "hilfeGesehen", false);
+            e.BesterTest = Zahl(d, "besterTest", 0, 1000, 0);
             if (!d.TryGetValue("aktionen", out wert) || !(wert is System.Collections.ArrayList)) return e;
             foreach (object o in (System.Collections.ArrayList)wert) {
                 Aktion a = Lies(o as Dictionary<string, object>);
@@ -177,156 +276,12 @@ public class Einstellungen {
         }
         Dictionary<string, object> alles = new Dictionary<string, object>();
         alles["schalter"] = (int)Schalter; alles["aktionen"] = liste;
+        alles["muster"] = (int)Muster; alles["stoppArt"] = StoppArt; alles["stoppWert"] = StoppWert; alles["thema"] = Thema;
+        alles["klaenge"] = Klaenge; alles["norbert"] = Norbert; alles["hilfeGesehen"] = HilfeGesehen; alles["besterTest"] = BesterTest;
         Directory.CreateDirectory(Path.GetDirectoryName(datei));
         string neu = datei + ".neu";
         File.WriteAllText(neu, new JavaScriptSerializer().Serialize(alles), new UTF8Encoding(false));
         if (File.Exists(datei)) File.Replace(neu, datei, null); else File.Move(neu, datei);
-    }
-}
-
-public class KlickerFenster : Form {
-    [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint vk);
-    [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
-
-    readonly Motor motor = new Motor();
-    readonly ComboBox art = new ComboBox();
-    readonly Button wahl = new Button();
-    readonly NumericUpDown abstand = new NumericUpDown();
-    readonly ListBox liste = new ListBox();
-    readonly ComboBox schalter = new ComboBox();
-    readonly Label status = new Label();
-    readonly System.Windows.Forms.Timer takt = new System.Windows.Forms.Timer();
-    Keys taste = Keys.W;
-    bool warteAufTaste, schalterOk;
-    string hinweis = "";
-    readonly string datei;
-
-    public KlickerFenster(string einstellungsDatei) {
-        datei = einstellungsDatei;
-        Text = "Klicker " + Application.ProductVersion;
-        try { Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location); } catch (Exception) { }
-        AutoScaleDimensions = new SizeF(96f, 96f);
-        AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(390, 372);
-        FormBorderStyle = FormBorderStyle.FixedSingle;
-        MaximizeBox = false;
-        StartPosition = FormStartPosition.CenterScreen;
-        Font = new Font("Segoe UI", 9.5f);
-
-        Beschrifte("Was:", 12, 15);
-        art.DropDownStyle = ComboBoxStyle.DropDownList;
-        art.Items.AddRange(new object[] { "Taste", Aktion.Knoepfe[0], Aktion.Knoepfe[1], Aktion.Knoepfe[2] });
-        art.SelectedIndex = 0;
-        art.SetBounds(95, 12, 120, 26);
-        art.SelectedIndexChanged += delegate { wahl.Enabled = art.SelectedIndex == 0; };
-        wahl.SetBounds(225, 11, 153, 28);
-        wahl.Text = "Taste: W (\u00e4ndern)";
-        wahl.Click += delegate { warteAufTaste = true; wahl.Text = "Jetzt Taste dr\u00fccken"; };
-
-        Beschrifte("Abstand (ms):", 12, 51);
-        abstand.Minimum = Aktion.MinMs; abstand.Maximum = Aktion.MaxMs; abstand.Value = 100;
-        abstand.SetBounds(105, 48, 110, 26);
-        Button dazu = new Button(); dazu.Text = "Hinzuf\u00fcgen";
-        dazu.SetBounds(225, 47, 153, 28);
-        dazu.Click += delegate { Hinzufuegen(); };
-
-        liste.SetBounds(12, 86, 366, 130);
-        Button weg = new Button(); weg.Text = "Auswahl entfernen";
-        weg.SetBounds(12, 224, 366, 28);
-        weg.Click += delegate { if (!motor.Laeuft && liste.SelectedIndex >= 0) liste.Items.RemoveAt(liste.SelectedIndex); };
-
-        Beschrifte("Start/Stopp:", 12, 267);
-        schalter.DropDownStyle = ComboBoxStyle.DropDownList;
-        foreach (Keys k in new Keys[] { Keys.F6, Keys.F7, Keys.F8, Keys.F9, Keys.F10 }) schalter.Items.Add(k);
-        Einstellungen gespeichert = Einstellungen.Laden(datei);
-        schalter.SelectedItem = gespeichert.Schalter;
-        foreach (Aktion a in gespeichert.Aktionen) liste.Items.Add(a);
-        schalter.SetBounds(105, 264, 110, 26);
-        schalter.SelectedIndexChanged += delegate { motor.Stop(); hinweis = ""; SchalterAnmelden(); Zeige(); };
-
-        status.SetBounds(12, 300, 366, 62);
-        Controls.AddRange(new Control[] { art, wahl, abstand, dazu, liste, weg, schalter, status });
-        takt.Interval = 200;
-        takt.Tick += delegate { Zeige(); };
-        takt.Start();
-    }
-    void Beschrifte(string t, int x, int y) {
-        Label l = new Label(); l.Text = t; l.AutoSize = true; l.Location = new Point(x, y); Controls.Add(l);
-    }
-    void Hinzufuegen() {
-        if (motor.Laeuft) return;
-        int ms = (int)abstand.Value;
-        liste.Items.Add(art.SelectedIndex > 0 ? Aktion.FuerMaus(art.SelectedIndex - 1, ms) : Aktion.FuerTaste(taste, ms));
-        hinweis = "";
-        Zeige();
-    }
-    void SchalterAnmelden() {
-        UnregisterHotKey(Handle, 1);
-        // 0x4000: gedrueckt halten loest nicht mehrfach aus
-        schalterOk = RegisterHotKey(Handle, 1, 0x4000, (uint)(Keys)schalter.SelectedItem);
-    }
-    List<Aktion> AlleAktionen() {
-        List<Aktion> l = new List<Aktion>();
-        foreach (object o in liste.Items) l.Add((Aktion)o);
-        return l;
-    }
-    void Umschalten() {
-        hinweis = "";
-        if (motor.Laeuft) motor.Stop();
-        else {
-            List<Aktion> l = AlleAktionen();
-            // Sonst wuerde sich der Klicker mit der eigenen Taste selbst schalten.
-            if (l.Exists(delegate(Aktion a) { return !a.Maus && a.Taste == (int)(Keys)schalter.SelectedItem; }))
-                hinweis = schalter.SelectedItem + " steht auch in der Liste.\nBitte eine andere Start-Taste w\u00e4hlen.";
-            else motor.Start(l);
-        }
-        Zeige();
-    }
-    void Zeige() {
-        string t;
-        if (!schalterOk) t = schalter.SelectedItem + " ist schon von einem anderen Programm belegt.\nBitte eine andere Taste w\u00e4hlen.";
-        else if (hinweis != "") t = hinweis;
-        else if (motor.Laeuft) t = "L\u00c4UFT - " + motor.Anzahl + " mal ausgel\u00f6st\n" + schalter.SelectedItem + " stoppt.";
-        else if (liste.Items.Count == 0) t = "Oben etwas ausw\u00e4hlen und hinzuf\u00fcgen.";
-        else t = "Bereit. Ins Spiel wechseln und " + schalter.SelectedItem + " dr\u00fccken.";
-        if (status.Text != t) status.Text = t;
-        status.ForeColor = !schalterOk || hinweis != "" ? Color.Firebrick : motor.Laeuft ? Color.Green : Color.Black;
-    }
-    protected override void OnHandleCreated(EventArgs e) {
-        base.OnHandleCreated(e);
-        motor.EigenesFenster = Handle;
-        SchalterAnmelden();
-    }
-    protected override bool ProcessCmdKey(ref Message m, Keys k) {
-        if (warteAufTaste) {
-            Keys nur = k & Keys.KeyCode;
-            if (nur != (Keys)schalter.SelectedItem) {
-                taste = nur; warteAufTaste = false;
-                wahl.Text = "Taste: " + taste + " (\u00e4ndern)";
-            }
-            return true;
-        }
-        return base.ProcessCmdKey(ref m, k);
-    }
-    protected override void WndProc(ref Message m) {
-        if (m.Msg == 0x0312) {
-            Umschalten();
-        }
-        base.WndProc(ref m);
-    }
-    protected override void OnFormClosing(FormClosingEventArgs e) {
-        motor.Stop();
-        UnregisterHotKey(Handle, 1);
-        Einstellungen s = new Einstellungen();
-        s.Schalter = (Keys)schalter.SelectedItem;
-        s.Aktionen = AlleAktionen();
-        try { s.Speichern(datei); }
-        catch (Exception x) {
-            // Beim Herunterfahren nicht mit einer Meldung aufhalten.
-            if (e.CloseReason == CloseReason.UserClosing)
-                MessageBox.Show(this, "Die Einstellungen konnten nicht gespeichert werden:\n" + x.Message, "Klicker", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        }
-        base.OnFormClosing(e);
     }
 }
 

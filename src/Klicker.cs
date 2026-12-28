@@ -1,24 +1,20 @@
-<#
-Zweck:   Eigener Auto-Klicker mit Fenster. Klickt Maustasten und drueckt
-         beliebige Tasten (z. B. W) in einem einstellbaren Abstand, auch
-         mehrere gleichzeitig. Kein Internet, kein Autostart, keine Registry,
-         speichert nichts.
-Aufruf:  .\Start-Klicker.ps1
-         .\Start-Klicker.ps1 -SelfTest   (kurzer Test im eigenen Fenster)
-Ausgabe: Fenster. Start/Stopp mit der gewaehlten Taste (Standard F6).
-         Mit -SelfTest: BESTANDEN / NICHT BESTANDEN / NICHT PRUEFBAR.
-#>
-param([switch]$SelfTest)
-$ErrorActionPreference = 'Stop'
-
-Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition @'
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
+using System.Web.Script.Serialization;
 using System.Windows.Forms;
+
+[assembly: AssemblyTitle("Klicker")]
+[assembly: AssemblyProduct("Klicker")]
+[assembly: AssemblyDescription("Auto-Klicker fuer Maus und Tasten")]
+[assembly: AssemblyCompany("FiveHyperion")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 FiveHyperion")]
 
 public class Aktion {
     public string Name;
@@ -26,6 +22,14 @@ public class Aktion {
     public int Knopf;     // 0 links, 1 rechts, 2 mitte
     public int Taste;     // virtueller Tastencode
     public int AbstandMs;
+    public const int MinMs = 10, MaxMs = 3600000;
+    public static readonly string[] Knoepfe = { "Maus links", "Maus rechts", "Maus mitte" };
+    public static Aktion FuerMaus(int knopf, int ms) {
+        return new Aktion { Maus = true, Knopf = knopf, AbstandMs = ms, Name = Knoepfe[knopf] };
+    }
+    public static Aktion FuerTaste(Keys t, int ms) {
+        return new Aktion { Taste = (int)t, AbstandMs = ms, Name = "Taste " + t };
+    }
     public override string ToString() { return Name + "  -  alle " + AbstandMs + " ms"; }
 }
 
@@ -130,6 +134,56 @@ public class Motor {
     }
 }
 
+// Aktionen und Start-Taste als JSON unter %APPDATA%/Klicker.
+public class Einstellungen {
+    public Keys Schalter = Keys.F6;
+    public List<Aktion> Aktionen = new List<Aktion>();
+
+    public static string StandardDatei {
+        get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Klicker", "einstellungen.json"); }
+    }
+    // Fehlende oder kaputte Dateien und Eintraege werden uebersprungen.
+    public static Einstellungen Laden(string datei) {
+        Einstellungen e = new Einstellungen();
+        try {
+            if (!File.Exists(datei)) return e;
+            Dictionary<string, object> d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(datei));
+            if (d == null) return e;
+            object wert;
+            if (d.TryGetValue("schalter", out wert) && wert is int && (int)wert >= (int)Keys.F6 && (int)wert <= (int)Keys.F10) e.Schalter = (Keys)(int)wert;
+            if (!d.TryGetValue("aktionen", out wert) || !(wert is System.Collections.ArrayList)) return e;
+            foreach (object o in (System.Collections.ArrayList)wert) {
+                Aktion a = Lies(o as Dictionary<string, object>);
+                if (a != null) e.Aktionen.Add(a);
+            }
+        } catch (Exception) { }
+        return e;
+    }
+    static Aktion Lies(Dictionary<string, object> d) {
+        object maus, code, abstand;
+        if (d == null || !d.TryGetValue("maus", out maus) || !d.TryGetValue("code", out code) || !d.TryGetValue("abstandMs", out abstand)) return null;
+        if (!(maus is bool) || !(code is int) || !(abstand is int)) return null;
+        int c = (int)code, ms = (int)abstand;
+        if (ms < Aktion.MinMs || ms > Aktion.MaxMs) return null;
+        if ((bool)maus) return c >= 0 && c <= 2 ? Aktion.FuerMaus(c, ms) : null;
+        return c >= 1 && c <= 254 ? Aktion.FuerTaste((Keys)c, ms) : null;
+    }
+    public void Speichern(string datei) {
+        List<object> liste = new List<object>();
+        foreach (Aktion a in Aktionen) {
+            Dictionary<string, object> d = new Dictionary<string, object>();
+            d["maus"] = a.Maus; d["code"] = a.Maus ? a.Knopf : a.Taste; d["abstandMs"] = a.AbstandMs;
+            liste.Add(d);
+        }
+        Dictionary<string, object> alles = new Dictionary<string, object>();
+        alles["schalter"] = (int)Schalter; alles["aktionen"] = liste;
+        Directory.CreateDirectory(Path.GetDirectoryName(datei));
+        string neu = datei + ".neu";
+        File.WriteAllText(neu, new JavaScriptSerializer().Serialize(alles), new UTF8Encoding(false));
+        if (File.Exists(datei)) File.Replace(neu, datei, null); else File.Move(neu, datei);
+    }
+}
+
 public class KlickerFenster : Form {
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint vk);
     [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
@@ -144,9 +198,15 @@ public class KlickerFenster : Form {
     readonly System.Windows.Forms.Timer takt = new System.Windows.Forms.Timer();
     Keys taste = Keys.W;
     bool warteAufTaste, schalterOk;
+    string hinweis = "";
+    readonly string datei;
 
-    public KlickerFenster() {
-        Text = "Klicker";
+    public KlickerFenster(string einstellungsDatei) {
+        datei = einstellungsDatei;
+        Text = "Klicker " + Application.ProductVersion;
+        try { Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location); } catch (Exception) { }
+        AutoScaleDimensions = new SizeF(96f, 96f);
+        AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(390, 372);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
@@ -155,18 +215,18 @@ public class KlickerFenster : Form {
 
         Beschrifte("Was:", 12, 15);
         art.DropDownStyle = ComboBoxStyle.DropDownList;
-        art.Items.AddRange(new object[] { "Taste", "Maus links", "Maus rechts", "Maus mitte" });
+        art.Items.AddRange(new object[] { "Taste", Aktion.Knoepfe[0], Aktion.Knoepfe[1], Aktion.Knoepfe[2] });
         art.SelectedIndex = 0;
         art.SetBounds(95, 12, 120, 26);
         art.SelectedIndexChanged += delegate { wahl.Enabled = art.SelectedIndex == 0; };
         wahl.SetBounds(225, 11, 153, 28);
-        wahl.Text = "Taste: W (aendern)";
-        wahl.Click += delegate { warteAufTaste = true; wahl.Text = "Jetzt Taste druecken"; };
+        wahl.Text = "Taste: W (\u00e4ndern)";
+        wahl.Click += delegate { warteAufTaste = true; wahl.Text = "Jetzt Taste dr\u00fccken"; };
 
         Beschrifte("Abstand (ms):", 12, 51);
-        abstand.Minimum = 10; abstand.Maximum = 3600000; abstand.Value = 100;
+        abstand.Minimum = Aktion.MinMs; abstand.Maximum = Aktion.MaxMs; abstand.Value = 100;
         abstand.SetBounds(105, 48, 110, 26);
-        Button dazu = new Button(); dazu.Text = "Hinzufuegen";
+        Button dazu = new Button(); dazu.Text = "Hinzuf\u00fcgen";
         dazu.SetBounds(225, 47, 153, 28);
         dazu.Click += delegate { Hinzufuegen(); };
 
@@ -178,9 +238,11 @@ public class KlickerFenster : Form {
         Beschrifte("Start/Stopp:", 12, 267);
         schalter.DropDownStyle = ComboBoxStyle.DropDownList;
         foreach (Keys k in new Keys[] { Keys.F6, Keys.F7, Keys.F8, Keys.F9, Keys.F10 }) schalter.Items.Add(k);
-        schalter.SelectedIndex = 0;
+        Einstellungen gespeichert = Einstellungen.Laden(datei);
+        schalter.SelectedItem = gespeichert.Schalter;
+        foreach (Aktion a in gespeichert.Aktionen) liste.Items.Add(a);
         schalter.SetBounds(105, 264, 110, 26);
-        schalter.SelectedIndexChanged += delegate { motor.Stop(); SchalterAnmelden(); Zeige(); };
+        schalter.SelectedIndexChanged += delegate { motor.Stop(); hinweis = ""; SchalterAnmelden(); Zeige(); };
 
         status.SetBounds(12, 300, 366, 62);
         Controls.AddRange(new Control[] { art, wahl, abstand, dazu, liste, weg, schalter, status });
@@ -193,12 +255,9 @@ public class KlickerFenster : Form {
     }
     void Hinzufuegen() {
         if (motor.Laeuft) return;
-        Aktion a = new Aktion();
-        a.Maus = art.SelectedIndex > 0;
-        a.AbstandMs = (int)abstand.Value;
-        if (a.Maus) { a.Knopf = art.SelectedIndex - 1; a.Name = art.Text; }
-        else { a.Taste = (int)taste; a.Name = "Taste " + taste; }
-        liste.Items.Add(a);
+        int ms = (int)abstand.Value;
+        liste.Items.Add(art.SelectedIndex > 0 ? Aktion.FuerMaus(art.SelectedIndex - 1, ms) : Aktion.FuerTaste(taste, ms));
+        hinweis = "";
         Zeige();
     }
     void SchalterAnmelden() {
@@ -206,14 +265,32 @@ public class KlickerFenster : Form {
         // 0x4000: gedrueckt halten loest nicht mehrfach aus
         schalterOk = RegisterHotKey(Handle, 1, 0x4000, (uint)(Keys)schalter.SelectedItem);
     }
+    List<Aktion> AlleAktionen() {
+        List<Aktion> l = new List<Aktion>();
+        foreach (object o in liste.Items) l.Add((Aktion)o);
+        return l;
+    }
+    void Umschalten() {
+        hinweis = "";
+        if (motor.Laeuft) motor.Stop();
+        else {
+            List<Aktion> l = AlleAktionen();
+            // Sonst wuerde sich der Klicker mit der eigenen Taste selbst schalten.
+            if (l.Exists(delegate(Aktion a) { return !a.Maus && a.Taste == (int)(Keys)schalter.SelectedItem; }))
+                hinweis = schalter.SelectedItem + " steht auch in der Liste.\nBitte eine andere Start-Taste w\u00e4hlen.";
+            else motor.Start(l);
+        }
+        Zeige();
+    }
     void Zeige() {
         string t;
-        if (!schalterOk) t = schalter.SelectedItem + " ist schon von einem anderen Programm belegt.\nBitte eine andere Taste waehlen.";
-        else if (motor.Laeuft) t = "LAEUFT - " + motor.Anzahl + " mal ausgeloest\n" + schalter.SelectedItem + " stoppt.";
-        else if (liste.Items.Count == 0) t = "Oben etwas auswaehlen und hinzufuegen.";
-        else t = "Bereit. Ins Spiel wechseln und " + schalter.SelectedItem + " druecken.";
+        if (!schalterOk) t = schalter.SelectedItem + " ist schon von einem anderen Programm belegt.\nBitte eine andere Taste w\u00e4hlen.";
+        else if (hinweis != "") t = hinweis;
+        else if (motor.Laeuft) t = "L\u00c4UFT - " + motor.Anzahl + " mal ausgel\u00f6st\n" + schalter.SelectedItem + " stoppt.";
+        else if (liste.Items.Count == 0) t = "Oben etwas ausw\u00e4hlen und hinzuf\u00fcgen.";
+        else t = "Bereit. Ins Spiel wechseln und " + schalter.SelectedItem + " dr\u00fccken.";
         if (status.Text != t) status.Text = t;
-        status.ForeColor = !schalterOk ? Color.Firebrick : motor.Laeuft ? Color.Green : Color.Black;
+        status.ForeColor = !schalterOk || hinweis != "" ? Color.Firebrick : motor.Laeuft ? Color.Green : Color.Black;
     }
     protected override void OnHandleCreated(EventArgs e) {
         base.OnHandleCreated(e);
@@ -225,7 +302,7 @@ public class KlickerFenster : Form {
             Keys nur = k & Keys.KeyCode;
             if (nur != (Keys)schalter.SelectedItem) {
                 taste = nur; warteAufTaste = false;
-                wahl.Text = "Taste: " + taste + " (aendern)";
+                wahl.Text = "Taste: " + taste + " (\u00e4ndern)";
             }
             return true;
         }
@@ -233,65 +310,46 @@ public class KlickerFenster : Form {
     }
     protected override void WndProc(ref Message m) {
         if (m.Msg == 0x0312) {
-            if (motor.Laeuft) motor.Stop();
-            else {
-                List<Aktion> l = new List<Aktion>();
-                foreach (object o in liste.Items) l.Add((Aktion)o);
-                motor.Start(l);
-            }
-            Zeige();
+            Umschalten();
         }
         base.WndProc(ref m);
     }
     protected override void OnFormClosing(FormClosingEventArgs e) {
         motor.Stop();
         UnregisterHotKey(Handle, 1);
+        Einstellungen s = new Einstellungen();
+        s.Schalter = (Keys)schalter.SelectedItem;
+        s.Aktionen = AlleAktionen();
+        try { s.Speichern(datei); }
+        catch (Exception x) {
+            // Beim Herunterfahren nicht mit einer Meldung aufhalten.
+            if (e.CloseReason == CloseReason.UserClosing)
+                MessageBox.Show(this, "Die Einstellungen konnten nicht gespeichert werden:\n" + x.Message, "Klicker", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
         base.OnFormClosing(e);
     }
 }
 
-// Testfenster: zaehlt nur Eingaben, die bei ihm selbst ankommen.
-public class TestFenster : Form {
-    public int TasteW, Links, Rechts, NachStopp;
-    public bool WarAktiv, Gestoppt;
-    readonly Motor motor = new Motor();
-    public TestFenster() {
-        Text = "Klicker Selbsttest"; ClientSize = new Size(300, 160); TopMost = true; KeyPreview = true;
-        StartPosition = FormStartPosition.Manual;
-        Location = new Point(Cursor.Position.X - 150, Cursor.Position.Y - 100);
-        KeyDown += delegate(object o, KeyEventArgs e) { if (Gestoppt) NachStopp++; else if (e.KeyCode == Keys.W) TasteW++; };
-        MouseDown += delegate(object o, MouseEventArgs e) {
-            if (Gestoppt) NachStopp++; else if (e.Button == MouseButtons.Left) Links++; else if (e.Button == MouseButtons.Right) Rechts++; };
-        Shown += delegate { Activate(); Nach(300, Starte); };
-    }
-    void Nach(int ms, Action tu) {
-        System.Windows.Forms.Timer t = new System.Windows.Forms.Timer(); t.Interval = ms;
-        t.Tick += delegate { t.Stop(); t.Dispose(); tu(); }; t.Start();
-    }
-    void Starte() {
-        WarAktiv = Eingabe.AktivesFenster() == Handle;
-        motor.NurFenster = Handle;
-        List<Aktion> l = new List<Aktion>();
-        l.Add(new Aktion { Name = "W", Taste = (int)Keys.W, AbstandMs = 100 });
-        l.Add(new Aktion { Name = "L", Maus = true, Knopf = 0, AbstandMs = 100 });
-        l.Add(new Aktion { Name = "R", Maus = true, Knopf = 1, AbstandMs = 200 });
-        motor.Start(l);
-        Nach(2000, delegate { motor.Stop(); Nach(200, delegate { Gestoppt = true; Nach(500, Close); }); });
-    }
-}
-'@
+public static class Programm {
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string klasse, string titel);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int wie);
 
-[System.Windows.Forms.Application]::EnableVisualStyles()
-if ($SelfTest) {
-    $t = New-Object TestFenster
-    [void]$t.ShowDialog()
-    "Fenster war aktiv: $($t.WarAktiv)"
-    "In 2 s angekommen: W $($t.TasteW) (erwartet um 20), links $($t.Links) (um 20), rechts $($t.Rechts) (um 10)"
-    "Nach dem Stopp angekommen: $($t.NachStopp) (erwartet 0)"
-    $ok = $t.TasteW -ge 15 -and $t.TasteW -le 22 -and $t.Links -ge 15 -and $t.Links -le 22 -and $t.Rechts -ge 7 -and $t.Rechts -le 12 -and $t.NachStopp -eq 0
-    if ($ok) { 'BESTANDEN' }
-    elseif (-not $t.WarAktiv) { 'NICHT PRUEFBAR - ein anderes Programm (z. B. ein Spiel) ist im Vordergrund. Erst schliessen, dann erneut testen.' }
-    else { 'NICHT BESTANDEN' }
-} else {
-    [void](New-Object KlickerFenster).ShowDialog()
+    [STAThread]
+    public static int Main(string[] args) {
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        if (args.Length > 0 && args[0] == "--selbsttest") return Selbsttest.Ausfuehren(args.Length > 1 ? args[1] : null);
+        bool neu;
+        // Der Name steht auch in installer/Klicker.iss (AppMutex).
+        using (Mutex m = new Mutex(true, "FiveHyperion.Klicker", out neu)) {
+            if (!neu) {
+                IntPtr h = FindWindow(null, "Klicker " + Application.ProductVersion);
+                if (h != IntPtr.Zero) { ShowWindow(h, 9); SetForegroundWindow(h); }
+                return 0;
+            }
+            Application.Run(new KlickerFenster(Einstellungen.StandardDatei));
+        }
+        return 0;
+    }
 }

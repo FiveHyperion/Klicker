@@ -2,14 +2,17 @@
 
 ## 1. Oberste Regel
 
-- Kein Netzwerk, kein Autostart, keine Registry, keine Administratorrechte.
+- Kein Netzwerk, kein Autostart, keine Administratorrechte. Das Programm
+  schreibt nur `%APPDATA%\Klicker\einstellungen.json`; nur der Installer legt
+  den ueblichen Eintrag fuer die Deinstallation an.
 - Der Klicker laeuft nur, wenn ich ihn mit der Start-Taste einschalte, und
   klickt nie in sein eigenes Fenster.
 - Keine Umgehung von Anti-Cheat und keine Tarnung.
 
 ## 2. Code
 
-- Eine Datei, Windows PowerShell 5.1, keine fremden Bibliotheken.
+- C# 5, baut mit dem Compiler aus Windows (`build.ps1`), keine fremden
+  Bibliotheken.
 - Nur ASCII (ae/oe/ue/ss), keine Emojis, kein Em-Dash.
 - Eine gedrueckte Taste wird immer wieder losgelassen.
 
@@ -32,6 +35,7 @@
 
 ## 6. Definition of Done
 
-- [ ] `-SelfTest` meldet BESTANDEN
+- [ ] GitHub Actions ist gruen (Bauen, Selbsttest, Installer)
+- [ ] Bei neuer Fassung: `VERSION` erhoeht
 - [ ] Doku und Changelog aktualisiert
 - [ ] Keine persoenlichen Daten im Commit

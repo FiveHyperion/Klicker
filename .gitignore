@@ -9,3 +9,7 @@ einstellungen*.json
 # IDE
 .vscode/
 .idea/
+
+# Gebautes
+dist/
+obj/

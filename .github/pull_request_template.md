@@ -8,11 +8,11 @@ Closes #<Nr>
 
 ## Geprueft
 
-- `Start-Klicker.ps1 -SelfTest`: <Ergebnis>
+- GitHub Actions: <Ergebnis>
 - Nicht geprueft: <was offen bleibt>
 
 ## Checkliste
 
-- [ ] Kein Netzwerk, kein Autostart, keine Registry (RULES 1)
+- [ ] Kein Netzwerk, kein Autostart, keine Administratorrechte (RULES 1)
 - [ ] Nur ASCII, keine persoenlichen Daten
 - [ ] CHANGELOG und VERIFIKATION nachgezogen

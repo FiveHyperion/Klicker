@@ -2,5 +2,6 @@
 
 ## Sprint 1 - Pruefen und Merken
 
-- [ ] Mausklicks und Stopp pruefen (F-001)
-- [ ] Tasten und Abstaende speichern (F-002)
+- [x] Mausklicks und Stopp pruefen (F-001)
+- [x] Tasten und Abstaende speichern (F-002)
+- [x] Installer und automatische Pruefung (F-003)

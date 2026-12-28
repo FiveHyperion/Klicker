@@ -1,0 +1,11 @@
+# Persoenliche Einstellungen und Verknuepfungen
+*.lnk
+einstellungen*.json
+
+# Programme und Protokolle
+*.exe
+*.log
+
+# IDE
+.vscode/
+.idea/

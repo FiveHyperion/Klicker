@@ -20,22 +20,24 @@ public class PolarDiagramm : FrameworkElement, IBewegt {
     public double Aktuell { get { return werte.Count == 0 ? 0 : werte[werte.Count - 1]; } }
     public double RechenMs;             // Dauer der letzten Bildrechnung
     public bool Ruht;       // steht still: dunkler Grund, damit die Kurve vor dem Polarlicht lesbar bleibt
-    double Kopf { get { return Stil.Polar ? 64 : Stil.Klassik ? 80 : 56; } } double Fuss { get { return Stil.Klassik ? 23 : 18; } } const double Links = 24, Rechts = 12;
+    double Kopf { get { return Stil.Polar ? 64 : Stil.Schlicht ? 80 : 56; } } double Fuss { get { return Stil.Schlicht ? 23 : 18; } } const double Links = 24, Rechts = 12;
     public PolarDiagramm() { IsHitTestVisible = false; }
-    public void Hinzu(double w) { werte.Add(w); if (werte.Count > Punkte) werte.RemoveAt(0); Spitze = Math.Max(Spitze, w); }
+    int gezaehlt; public void Hinzu(double w) { gezaehlt++; werte.Add(w); if (werte.Count > Punkte) werte.RemoveAt(0); Spitze = Math.Max(Spitze, w); }
     public void Uebernimm(PolarDiagramm von) { werte.AddRange(von.werte); Spitze = von.Spitze; }
     public void Leeren() { werte.Clear(); Spitze = 0; InvalidateVisual(); }
     public void Schritt(double t) { zeit = t; if (werte.Count > 0) InvalidateVisual(); }
     double Obergrenze { get { double m = 10; foreach (double w in werte) m = Math.Max(m, w); return m <= 10 ? 12 : m * 1.12; } }
     protected override void OnRender(DrawingContext dc) {
         double b = ActualWidth - Links - Rechts, h = ActualHeight - Kopf - Fuss, boden = Kopf + h;
-        if (Stil.Klassik) dc.DrawRectangle(Toene.P(0xFFFFFF, 1), Toene.Stift(Toene.P(0xCFCFCF, 1), 1), new Rect(0.5, 52.5, ActualWidth - 1, ActualHeight - 54));
-        if (werte.Count < 2) { Schrift.Zeile(dc, this, RuheText, 13, false, false, Toene.Text, new Rect(0, boden - 18, ActualWidth, 20), 0); return; }
-        if (Ruht && !Stil.Klassik) dc.DrawRoundedRectangle(Toene.P(0x071A30, 0.74), null, new Rect(2, 46, ActualWidth - 2, ActualHeight - 48), 10, 10);
+        Brush schrift = Stil.Retro ? Toene.P(0x7CFFA0, 1) : Toene.Leise;
+        if (Stil.Retro) Retro.Raster(dc, new Rect(0, 52, ActualWidth, ActualHeight - 53), gezaehlt);
+        else if (Stil.Schlicht) dc.DrawRectangle(Toene.P(0xFFFFFF, 1), Toene.Stift(Toene.P(0xCFCFCF, 1), 1), new Rect(0.5, 52.5, ActualWidth - 1, ActualHeight - 54));
+        if (werte.Count < 2) { Schrift.Zeile(dc, this, RuheText, 13, false, false, Stil.Retro ? schrift : Toene.Text, new Rect(0, boden - 18, ActualWidth, 20), 0); return; }
+        if (Ruht && !Stil.Schlicht) dc.DrawRoundedRectangle(Toene.P(0x071A30, 0.74), null, new Rect(2, 46, ActualWidth - 2, ActualHeight - 48), 10, 10);
         double max = Obergrenze; double stufe = max > 60 ? 50 : max > 26 ? 20 : max > 13 ? 10 : 5;
         for (double w = 0; w <= max; w += stufe) {
-            double y = Math.Round(boden - h * w / max) + 0.5; dc.DrawLine(Toene.Stift(Toene.P(Stil.Klassik ? 0x000000 : 0xCFF7FF, w == 0 ? 0.42 : 0.16), 1), new Point(Links, y), new Point(Links + b, y));
-            Schrift.Zeile(dc, this, w.ToString("0"), 12, true, false, Toene.Leise, new Rect(-3, y - 8, Links - 1, 16), 1);
+            double y = Math.Round(boden - h * w / max) + 0.5; dc.DrawLine(Toene.Stift(Toene.P(Stil.Retro ? 0x7CFFA0 : Stil.Schlicht ? 0x000000 : 0xCFF7FF, w == 0 ? 0.42 : 0.16), 1), new Point(Links, y), new Point(Links + b, y));
+            Schrift.Zeile(dc, this, w.ToString("0"), 12, true, false, schrift, new Rect(-3, y - 8, Links - 1, 16), 1);
         }
         int n = (int)b, hoch = (int)ActualHeight;
         if (Stil.Polar) { Rechne(n, hoch, h, boden, max); dc.DrawImage(bild, new Rect(Links, 0, n, hoch)); }
@@ -47,13 +49,13 @@ public class PolarDiagramm : FrameworkElement, IBewegt {
         if (!Stil.Polar) {      // ruhige Flaeche unter der Kurve
             StreamGeometry v = new StreamGeometry();
             using (StreamGeometryContext c = v.Open()) { c.BeginFigure(new Point(Links + b * start / (Punkte - 1), boden), true, true); for (int i = 0; i < werte.Count; i++) c.LineTo(new Point(Links + b * (start + i) / (Punkte - 1), boden - h * werte[i] / max), false, true); c.LineTo(new Point(Links + b, boden), false, false); }
-            v.Freeze(); Color f = ((SolidColorBrush)Toene.P(Stil.Klassik ? 0x0078D7 : Farben.Kurve, 1)).Color;
+            v.Freeze(); Color f = ((SolidColorBrush)Toene.P(Stil.Retro ? 0x00FF40 : Stil.Schlicht ? 0x0078D7 : Farben.Kurve, 1)).Color;
             dc.DrawGeometry(new LinearGradientBrush(Color.FromArgb(110, f.R, f.G, f.B), Color.FromArgb(18, f.R, f.G, f.B), 90), null, v);
         } else dc.DrawGeometry(null, Toene.Stift(Toene.P(Farben.Kurve, 0.28), 5), g);
-        dc.DrawGeometry(null, Toene.Stift(Toene.P(Stil.Klassik ? 0x0067C0 : 0xF3FFF6, 1), Stil.Polar ? 1.7 : 2), g);
+        dc.DrawGeometry(null, Toene.Stift(Toene.P(Stil.Retro ? 0x00FF40 : Stil.Schlicht ? 0x0067C0 : 0xF3FFF6, 1), Stil.Polar ? 1.7 : 2), g);
         Point e = new Point(Links + b, boden - h * Aktuell / max);
-        if (Stil.Polar) dc.DrawEllipse(Toene.P(Farben.Kurve, 0.30), null, e, 8, 8); dc.DrawEllipse(Toene.P(Stil.Klassik ? 0x0067C0 : 0xFFFFFF, 1), null, e, 3.4, 3.4);
-        Schrift.Zeile(dc, this, "vor 30 s", 12, true, false, Toene.Leise, new Rect(Links, boden + 2, 90, 17), -1); Schrift.Zeile(dc, this, "jetzt", 12, true, false, Toene.Leise, new Rect(Links + b - 60, boden + 2, 60 + Rechts - 4, 17), 1);
+        if (Stil.Polar) dc.DrawEllipse(Toene.P(Farben.Kurve, 0.30), null, e, 8, 8); dc.DrawEllipse(Toene.P(Stil.Retro ? 0x00FF40 : Stil.Schlicht ? 0x0067C0 : 0xFFFFFF, 1), null, e, 3.4, 3.4);
+        Schrift.Zeile(dc, this, "vor 30 s", 12, true, false, schrift, new Rect(Links, boden + 2, 90, 17), -1); Schrift.Zeile(dc, this, "jetzt", 12, true, false, schrift, new Rect(Links + b - 60, boden + 2, 60 + Rechts - 4, 17), 1);
     }
     static readonly double[] abfall = Abfall();
     static double[] Abfall() { double[] a = new double[260]; for (int i = 0; i < a.Length; i++) a[i] = Math.Exp(-i / 100.0 * 1.55); return a; }
@@ -100,12 +102,12 @@ public class NorbertFigur : FrameworkElement, IBewegt {
             int o = (y * b + x) * 4; if (quelle[o + 3] == 0) continue;
             // Nachtlicht: oben gruenlich vom Polarlicht, unten blau, rechts warm von der Lampe
             double oben = 1 - y / (double)h, warm = WarmesLicht ? Math.Max(0, (x - 30) / 34.0) * Math.Max(0, 1 - Math.Abs(y - 44) / 26.0) : 0;
-            double r = 0.93 + 0.03 * oben + 0.10 * warm, gr = 0.96 + 0.03 * oben - 0.05 * warm, bl = 1.0 - 0.02 * oben - 0.26 * warm; if (Stil.Klassik) r = gr = bl = 1;
+            double r = 0.93 + 0.03 * oben + 0.10 * warm, gr = 0.96 + 0.03 * oben - 0.05 * warm, bl = 1.0 - 0.02 * oben - 0.26 * warm; if (Stil.Schlicht) r = gr = bl = 1;
             byte pr = (byte)Math.Min(quelle[o + 3], quelle[o + 2] * r), pg = (byte)Math.Min(quelle[o + 3], quelle[o + 1] * gr), pb = (byte)Math.Min(quelle[o + 3], quelle[o] * bl);
             for (int j = 0; j < f; j++) for (int i = 0; i < f; i++) { int z = ((y * f + j) * b * f + x * f + i) * 4; ziel[z] = pb; ziel[z + 1] = pg; ziel[z + 2] = pr; ziel[z + 3] = quelle[o + 3]; }
         }
         double w = b * f / s, k = h * f / s, x0 = Math.Round((ActualWidth - w) / 2 * s) / s, y0 = Math.Round((ActualHeight - 4 - k) * s) / s;
-        RadialGradientBrush sch = new RadialGradientBrush(Color.FromArgb((byte)(Stil.Klassik ? 60 : 150), 6, 32, 58), Color.FromArgb(0, 6, 32, 58)); dc.DrawEllipse(sch, null, new Point(ActualWidth / 2 - 4, ActualHeight - 4), w * 0.46, 6.5);
+        RadialGradientBrush sch = new RadialGradientBrush(Color.FromArgb((byte)(Stil.Schlicht ? 60 : 150), 6, 32, 58), Color.FromArgb(0, 6, 32, 58)); dc.DrawEllipse(sch, null, new Point(ActualWidth / 2 - 4, ActualHeight - 4), w * 0.46, 6.5);
         BitmapSource q = BitmapSource.Create(b * f, h * f, 96 * s, 96 * s, PixelFormats.Pbgra32, null, ziel, b * f * 4); dc.DrawImage(q, new Rect(x0, y0, w, k));
     }
 }
@@ -116,9 +118,9 @@ public class Schneeblase : FrameworkElement {
     public Schneeblase() { lager = new Lager(this); IsHitTestVisible = false; }
     public string Text { get { return text; } set { if (text == value) return; text = value; System.Windows.Automation.AutomationProperties.SetName(this, value); InvalidateVisual(); } }
     protected override void OnRender(DrawingContext dc) {
-        double w = Schrift.Satz(text, 13.5, false, true, Toene.Tinte).Width; double b = Math.Min(Hoechstens, Math.Ceiling(w / 6) * 6 + 34);
+        double w = Schrift.Satz(text, 13.5, false, !Stil.Retro, Toene.Tinte).Width; double b = Stil.Retro ? ActualWidth : Math.Min(Hoechstens, Math.Ceiling(w / 6) * 6 + 34);
         lager.Zeichne(dc, new Rect(0, 0, b, ActualHeight), Art.Schnee, 9, Zipfel);
-        Schrift.Zeile(dc, this, text, 13.5, false, true, Warnung ? Toene.P(0x7A1F00, 1) : Toene.Tinte, new Rect(14, 0, b - 28, ActualHeight), 0);
+        Schrift.Zeile(dc, this, text, 13.5, false, !Stil.Retro, Warnung ? Toene.P(0x7A1F00, 1) : Toene.Tinte, new Rect(14, 0, b - 28, ActualHeight), 0);
     }
 }
 
@@ -129,18 +131,18 @@ public class Lampenblock : Button, IBewegt {
     public bool Laeuft { get { return laeuft; } set { laeuft = value; InvalidateVisual(); } }
     public string Text { get { return text; } set { if (text == value) return; text = value; System.Windows.Automation.AutomationProperties.SetName(this, value); InvalidateVisual(); } }
     public string Taste { get { return taste; } set { taste = value; InvalidateVisual(); } }
-    public void Schritt(double t) { double n = laeuft && !Stil.Klassik ? 0.5 + 0.5 * Math.Sin(t * 4.2) : 0; if (Math.Abs(n - puls) > 0.02) { puls = n; InvalidateVisual(); } }
+    public void Schritt(double t) { double n = laeuft && !Stil.Schlicht ? 0.5 + 0.5 * Math.Sin(t * 4.2) : 0; if (Math.Abs(n - puls) > 0.02) { puls = n; InvalidateVisual(); } }
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e) { base.OnPropertyChanged(e); if (e.Property == IsMouseOverProperty || e.Property == IsPressedProperty || e.Property == IsKeyboardFocusedProperty) InvalidateVisual(); }
     protected override void OnRender(DrawingContext dc) {
         double b = ActualWidth, h = ActualHeight; Rect r = new Rect(0, 0, b, h); dc.DrawRectangle(Brushes.Transparent, null, r);
         lager.Zeichne(dc, r, laeuft ? Art.Glut : Art.Laterne, 13, null); Brush f = laeuft ? Toene.TinteGlut : Toene.TinteWarm;
-        if (!Stil.Klassik && (puls > 0 || IsMouseOver)) { RadialGradientBrush g = new RadialGradientBrush(Color.FromArgb((byte)(70 * puls + (IsMouseOver ? 60 : 0)), 255, 244, 214), Color.FromArgb(0, 255, 244, 214)); dc.DrawRoundedRectangle(g, null, new Rect(10, 9, b - 20, h - 18), 6, 6); }
+        if (!Stil.Schlicht && (puls > 0 || IsMouseOver)) { RadialGradientBrush g = new RadialGradientBrush(Color.FromArgb((byte)(70 * puls + (IsMouseOver ? 60 : 0)), 255, 244, 214), Color.FromArgb(0, 255, 244, 214)); dc.DrawRoundedRectangle(g, null, new Rect(10, 9, b - 20, h - 18), 6, 6); }
         if (IsPressed) dc.PushTransform(new TranslateTransform(0, 1.5));
         bool lang = text.Length > 6; double g0 = lang ? 25 : 32, w = Schrift.Satz(text, g0, true, true, f).Width, x = Math.Max(24, (b - 62 - w - 30) / 2);
         Bildchen.Zeichne(dc, laeuft ? Zeichen.Stopp : Zeichen.Start, new Point(x + 9, h / 2), f, 1.35);
         Schrift.Zeile(dc, this, text, g0, true, true, f, new Rect(x + 32, 0, w + 4, h), -1);
         // Tastenkappe, in den Block geschnitten
-        Rect k = new Rect(b - 68, h / 2 - 16, 44, 32); dc.DrawRoundedRectangle(Toene.P(0xFFFFFF, 0.34), Toene.Stift(f, 1.5), k, 7, 7); dc.DrawLine(Toene.Stift(Toene.P(0xFFFFFF, 0.85), 1.4), new Point(k.X + 7, k.Y + 2.6), new Point(k.Right - 7, k.Y + 2.6));
+        Rect k = new Rect(b - 68, h / 2 - 16, 44, 32); dc.DrawRoundedRectangle(Stil.Retro ? Toene.P(0x000000, 0.22) : Toene.P(0xFFFFFF, 0.34), Toene.Stift(f, 1.5), k, Stil.Retro ? 3 : 7, Stil.Retro ? 3 : 7); if (!Stil.Retro) dc.DrawLine(Toene.Stift(Toene.P(0xFFFFFF, 0.85), 1.4), new Point(k.X + 7, k.Y + 2.6), new Point(k.Right - 7, k.Y + 2.6));
         Schrift.Zeile(dc, this, taste, 17, true, true, f, k, 0);
         if (IsPressed) dc.Pop();
         if (IsKeyboardFocused) dc.DrawRoundedRectangle(null, Toene.Stift(Toene.Licht, 2), new Rect(-4, -4, b + 8, h + 8), 12, 12);
@@ -169,7 +171,8 @@ public class Lichtrohr : FrameworkElement {
     protected override void OnRender(DrawingContext dc) {
         double b = ActualWidth, h = ActualHeight; lager.Zeichne(dc, new Rect(0, 0, b, h), Art.Mulde, h / 2, null); if (anteil <= 0) return;
         double w = Math.Max(h - 4, (b - 4) * anteil), r = (h - 4) / 2; Rect f = new Rect(2, 2, w, h - 4);
-        if (Stil.Klassik) { dc.DrawRectangle(Toene.P(Warm ? 0xD9534F : 0x06B025, 1), null, f); return; }
+        if (Stil.Retro) { Retro.Balken(dc, f, Warm); return; }
+        if (Stil.Schlicht) { dc.DrawRectangle(Toene.P(Warm ? 0xD9534F : 0x06B025, 1), null, f); return; }
         LinearGradientBrush g = Warm ? new LinearGradientBrush(Color.FromRgb(0xD9, 0x4B, 0x3E), Color.FromRgb(0xFF, 0x9A, 0x6B), 0) : new LinearGradientBrush(Color.FromRgb(0x1C, 0x8F, 0x86), Color.FromRgb(0x8D, 0xFF, 0xBE), 0);
         dc.DrawRoundedRectangle(g, null, f, r, r);
         dc.DrawRoundedRectangle(Toene.P(0xFFFFFF, 0.42), null, new Rect(5, 3, Math.Max(1, w - 6), Math.Max(1, (h - 4) * 0.28)), 1.5, 1.5);
@@ -193,8 +196,8 @@ public class Zapfenwoche : FrameworkElement {
             Schrift.Zeile(dc, this, Tage[i].Name, 12.5, false, heute, heute ? Toene.Licht : Toene.Leise, new Rect(feld * i, 0, feld, 17), 0);
             if (!Stil.Polar) {      // schlichte Balken von unten
                 double hb = Math.Max(2, (platz + 4) * Tage[i].Klicks / max), unten = ActualHeight - 2;
-                Brush fb = Stil.Klassik ? Toene.P(heute ? 0x0078D7 : 0x8FC1EA, 1) : Toene.P(heute ? 0xA6FFCB : 0x7CC4D6, heute ? 0.95 : 0.7);
-                dc.DrawRoundedRectangle(fb, null, new Rect(m - feld * 0.27, unten - hb, feld * 0.54, hb), Stil.Klassik ? 0 : 3, Stil.Klassik ? 0 : 3);
+                Brush fb = Stil.Schlicht ? Toene.P(Stil.Retro ? heute ? 0x316AC5 : 0x9DB9EB : heute ? 0x0078D7 : 0x8FC1EA, 1) : Toene.P(heute ? 0xA6FFCB : 0x7CC4D6, heute ? 0.95 : 0.7);
+                dc.DrawRoundedRectangle(fb, null, new Rect(m - feld * 0.27, unten - hb, feld * 0.54, hb), Stil.Schlicht ? 0 : 3, Stil.Schlicht ? 0 : 3);
                 Schrift.Zeile(dc, this, Tage[i].Klicks == 0 ? "0" : Kurz(Tage[i].Klicks), 12.5, true, heute, heute ? Toene.Licht : Toene.Text, new Rect(feld * i, unten - hb - 18, feld, 17), 0);
                 continue;
             }
@@ -240,13 +243,13 @@ public class Fundkammer : FrameworkElement {
             Fund f = Alle[i]; Rect r = Feld(i); lager.Zeichne(dc, r, f.Frei ? Art.ZelleFrei : Art.Zelle, 7, null);
             if (!f.Frei && f.Fortschritt > 0.01) {
                 double h = (r.Height - 4) * f.Fortschritt; dc.PushClip(new RectangleGeometry(new Rect(r.X + 2, r.Y + 2, r.Width - 4, r.Height - 4), 5, 5));
-                dc.DrawRectangle(Toene.P(Stil.Klassik ? 0xBDE3BB : 0x18745F, 0.85), null, new Rect(r.X, r.Bottom - 2 - h, r.Width, h)); Pen m = Toene.Stift(Toene.Licht, 1.5); double my = r.Bottom - 2 - h; dc.DrawLine(m, new Point(r.X + 2, my), new Point(r.X + 5, my)); dc.DrawLine(m, new Point(r.Right - 5, my), new Point(r.Right - 2, my)); dc.Pop();
+                dc.DrawRectangle(Toene.P(Stil.Schlicht ? 0xBDE3BB : 0x18745F, 0.85), null, new Rect(r.X, r.Bottom - 2 - h, r.Width, h)); Pen m = Toene.Stift(Toene.Licht, 1.5); double my = r.Bottom - 2 - h; dc.DrawLine(m, new Point(r.X + 2, my), new Point(r.X + 5, my)); dc.DrawLine(m, new Point(r.Right - 5, my), new Point(r.Right - 2, my)); dc.Pop();
             }
             Brush b = f.Frei ? Toene.Tinte : Toene.Text;
             if (f.Kurz != null && f.Symbol == Zeichen.Ohne) Schrift.Zeile(dc, this, f.Kurz, f.Kurz.Length > 3 ? 13 : 15, true, true, b, r, 0);
             else if (f.Kurz != null) { Bildchen.Zeichne(dc, f.Symbol, new Point(r.X + r.Width / 2, r.Y + 13), b, 0.8); Schrift.Zeile(dc, this, f.Kurz, 12, true, true, b, new Rect(r.X, r.Y + 21, r.Width, 17), 0); }
             else Bildchen.Zeichne(dc, f.Symbol, new Point(r.X + r.Width / 2, r.Y + r.Height / 2), b, 1.15);
-            if (i == gewaehlt || i == unter) { Rect g = r; g.Inflate(2, 2); dc.DrawRoundedRectangle(null, Toene.Stift(Stil.Klassik ? Toene.P(0x0078D7, i == gewaehlt ? 1 : 0.5) : i == gewaehlt ? Toene.P(0xFFFFFF, 1) : Toene.P(0xD5F7FF, 0.6), 1.8), g, 8.5, 8.5); }
+            if (i == gewaehlt || i == unter) { Rect g = r; g.Inflate(2, 2); dc.DrawRoundedRectangle(null, Toene.Stift(Stil.Schlicht ? Toene.P(0x0078D7, i == gewaehlt ? 1 : 0.5) : i == gewaehlt ? Toene.P(0xFFFFFF, 1) : Toene.P(0xD5F7FF, 0.6), 1.8), g, 8.5, 8.5); }
         }
     }
 }
@@ -272,9 +275,9 @@ public class Hackeis : Button {
         double b = ActualWidth, h = ActualHeight; Rect r = new Rect(0, 0, b, h); dc.DrawRectangle(Brushes.Transparent, null, r); if (breit != b) Baue();
         lager.Zeichne(dc, r, Art.Hell, 12, null); dc.PushClip(new RectangleGeometry(new Rect(5, 4, b - 10, h - 8), 9, 9));
         Pen dunkel = Toene.Stift(Toene.P(0x2A7D98, 0.75), 1), hell = Toene.Stift(Toene.P(0xFFFFFF, 0.95), 0.9);
-        for (int i = 0; i < (Stil.Klassik ? 0 : Math.Min(schlaege, risse.Count)); i++) { dc.DrawGeometry(null, dunkel, risse[i]); dc.PushTransform(new TranslateTransform(0.8, 1)); dc.DrawGeometry(null, hell, risse[i]); dc.Pop(); }
+        for (int i = 0; i < (Stil.Schlicht ? 0 : Math.Min(schlaege, risse.Count)); i++) { dc.DrawGeometry(null, dunkel, risse[i]); dc.PushTransform(new TranslateTransform(0.8, 1)); dc.DrawGeometry(null, hell, risse[i]); dc.Pop(); }
         dc.Pop(); double w = Schrift.Satz(text, 25, true, true, Toene.Tinte).Width + 44;
-        if (schlaege > 0 && !Stil.Klassik) { RadialGradientBrush g = new RadialGradientBrush(); g.GradientStops.Add(new GradientStop(Color.FromArgb(255, 0xD6, 0xF4, 0xF8), 0)); g.GradientStops.Add(new GradientStop(Color.FromArgb(235, 0xD0, 0xF1, 0xF6), 0.55)); g.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0xD0, 0xF1, 0xF6), 1)); dc.DrawEllipse(g, null, new Point(b / 2, h / 2), w * 0.72, h * 0.62); }
+        if (schlaege > 0 && !Stil.Schlicht) { RadialGradientBrush g = new RadialGradientBrush(); g.GradientStops.Add(new GradientStop(Color.FromArgb(255, 0xD6, 0xF4, 0xF8), 0)); g.GradientStops.Add(new GradientStop(Color.FromArgb(235, 0xD0, 0xF1, 0xF6), 0.55)); g.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0xD0, 0xF1, 0xF6), 1)); dc.DrawEllipse(g, null, new Point(b / 2, h / 2), w * 0.72, h * 0.62); }
         Schrift.Zeile(dc, this, text, 25, true, true, Toene.Tinte, r, 0);
         if (IsKeyboardFocused) dc.DrawRoundedRectangle(null, Toene.Stift(Toene.Licht, 2), new Rect(-3, -3, b + 6, h + 6), 12, 12);
     }

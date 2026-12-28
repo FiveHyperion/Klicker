@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-28 21:02 - Version 0.4.0
+
+- Neues Theme Retro im Stil von Windows XP: schlicht, ohne Norbert, mit gruenem
+  Raster-Diagramm. Es ist die neue Voreinstellung (F-008).
+- Polarnacht, Ruhig und Klassik stehen weiter unter "Optionen". Wer in 0.3.0
+  Ruhig oder Klassik gewaehlt hat, behaelt das Theme.
+
 ## 2026-12-28 19:46 - Version 0.3.0
 
 - Neues Fenster mit drei Themes: Polarnacht, Ruhig und Klassik, dazu drei Farben

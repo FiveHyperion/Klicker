@@ -19,10 +19,9 @@ geloescht.
 
 ## Bedienen
 
-![Die Themes Polarnacht, Ruhig und Klassik](docs/bilder/klicker.png)
+![Klicken, laufender Klicker und Spass im Theme Retro](docs/bilder/klicker.png)
 
-Beim ersten Start erklaert Norbert, die Robbe im Hoodie, alles in drei
-Schritten. Danach helfen die kleinen Fragezeichen.
+Beim ersten Start erklaert eine kurze Anleitung alles in drei Schritten. Danach helfen die kleinen Fragezeichen.
 
 1. Voreingestellt ist die linke Maustaste, 10-mal pro Sekunde. Unten laesst
    sich jede Taste oder Maustaste mit eigenem Tempo hinzufuegen oder aendern.
@@ -35,11 +34,12 @@ Auf der Seite "Spass" gibt es Raenge, 18 Erfolge, einen Klicktest und die
 Klicks der letzten sieben Tage. Themes, Klaenge und Norbert stehen unter
 "Optionen". Alles wird nur auf dem eigenen PC gespeichert.
 
-Drei Themes stehen zur Wahl: Polarnacht (Eis und Polarlicht), Ruhig (dieselbe
-Landschaft mit glattem Glas) und Klassik (schlichtes helles Windows-Fenster).
-Die Funktionen sind ueberall gleich.
+Voreingestellt ist das schlichte Theme Retro. Unter "Optionen" stehen ausserdem
+Polarnacht (Eis und Polarlicht), Ruhig (dieselbe Landschaft mit glattem Glas)
+und Klassik (helles Windows-Fenster). Dort zeigt sich auch Norbert, die Robbe im
+Hoodie. Die Funktionen sind ueberall gleich.
 
-![Spass, Hilfe und Optionen](docs/bilder/spass-und-hilfe.png)
+![Die Themes Polarnacht, Ruhig und Klassik](docs/bilder/themes.png)
 
 ## Grenzen
 

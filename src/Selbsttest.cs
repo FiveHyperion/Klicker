@@ -57,6 +57,9 @@ public static class Selbsttest {
             g = Einstellungen.Laden(datei);
             Pruefe("Datei von 0.2.0 wird uebernommen", g.Schalter == Keys.F7 && g.Aktionen.Count == 1 && g.Norbert && g.StoppArt == 0);
             Pruefe("Tempo in Klicks pro Sekunde", Aktion.FuerMaus(0, 33).ProSekunde == 30 && Aktion.FuerMaus(0, 250).ProSekunde == 4 && Aktion.FuerMaus(0, 1500).ProSekunde == 0);
+            int[] themes = new int[3];
+            for (int i = 0; i < 3; i++) { File.WriteAllText(datei, "{\"thema\":" + i + "}"); themes[i] = Einstellungen.Laden(datei).Thema; }
+            Pruefe("Theme aus 0.3.0: Ruhig und Klassik bleiben, sonst Retro", themes[0] == 0 && themes[1] == 2 && themes[2] == 3);
             File.WriteAllText(datei, "{kaputt");
             Pruefe("Kaputte Datei: Standardwerte", Einstellungen.Laden(datei).Aktionen.Count == 0);
             File.WriteAllText(datei, "{\"schalter\":1,\"aktionen\":[5,{\"maus\":true,\"code\":9,\"abstandMs\":100},{\"maus\":false,\"code\":65,\"abstandMs\":1},{\"maus\":false,\"code\":65,\"abstandMs\":50}]}");

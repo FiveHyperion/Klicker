@@ -12,3 +12,7 @@
 - [x] Muster, Auto-Stopp und Countdown (F-005)
 - [x] Raenge, Erfolge, Klicktest und Statistik (F-006)
 - [x] Norbert, Anleitung und Fragezeichen (F-007)
+
+## Sprint 3 - Schlicht
+
+- [x] Theme Retro als Voreinstellung (F-008)

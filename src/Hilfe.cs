@@ -14,15 +14,15 @@ public static class HilfeTexte {
         Neu("R\u00e4nge und Erfolge", "Jeder Klick des Klickers z\u00e4hlt f\u00fcr deinen Rang. Erfolge gibt es f\u00fcr besondere Momente.\n\nKlick einen Erfolg an, um zu sehen, wie du ihn bekommst. Alles bleibt nur auf deinem PC.", Laune.Jubelt);
     }
     static void Neu(string titel, string text, Laune laune) { alle[titel] = new HilfeSeite(titel, text, laune); }
-    public static List<HilfeSeite> Fuer(string thema, string taste) {
+    public static List<HilfeSeite> Fuer(string thema, string taste, bool norbert) {
         HilfeSeite s;
-        return alle.TryGetValue(thema, out s) ? new List<HilfeSeite> { s } : Anleitung(taste);
+        return alle.TryGetValue(thema, out s) ? new List<HilfeSeite> { s } : Anleitung(taste, norbert);
     }
-    public static List<HilfeSeite> Anleitung(string taste) {
+    public static List<HilfeSeite> Anleitung(string taste, bool norbert) {
         return new List<HilfeSeite> {
-            new HilfeSeite("Hallo, ich bin Norbert!", "Ich zeige dir in drei Schritten, wie der Klicker funktioniert.\n\n1. W\u00e4hle, was geklickt werden soll. Am Anfang ist es die linke Maustaste, 10-mal pro Sekunde.", Laune.Bereit),
+            new HilfeSeite(norbert ? "Hallo, ich bin Norbert!" : "Willkommen!", (norbert ? "Ich zeige dir in drei Schritten, wie der Klicker funktioniert." : "In drei Schritten zum ersten Klick.") + "\n\n1. W\u00e4hle, was geklickt werden soll. Am Anfang ist es die linke Maustaste, 10-mal pro Sekunde.", Laune.Bereit),
             new HilfeSeite("Schritt 2: Starten", "Wechsle in dein Spiel oder Programm und dr\u00fccke " + taste + ". Schon geht es los.\n\nMit dem gro\u00dfen Startknopf hast du 3 Sekunden Zeit, um hin\u00fcberzuwechseln.", Laune.Klickt),
-            new HilfeSeite("Schritt 3: Stoppen", taste + " noch einmal dr\u00fccken, fertig.\n\nIm Klicker selbst wird nie geklickt, da mache ich Pause. Mehr erf\u00e4hrst du \u00fcber die kleinen Fragezeichen.\n\nViele Online-Spiele verbieten Auto-Klicker. Nutze ihn nur, wo es erlaubt ist.", Laune.Jubelt)
+            new HilfeSeite("Schritt 3: Stoppen", taste + " noch einmal dr\u00fccken, fertig.\n\nIm Klicker selbst wird nie geklickt, da macht er Pause. Mehr erf\u00e4hrst du \u00fcber die kleinen Fragezeichen.\n\nViele Online-Spiele verbieten Auto-Klicker. Nutze ihn nur, wo es erlaubt ist.", Laune.Jubelt)
         };
     }
 }

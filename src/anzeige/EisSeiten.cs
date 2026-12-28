@@ -10,7 +10,7 @@ using System.Windows.Media.Imaging;
 namespace Eis {
 
 public class KlickSeite : Buehne {
-    public readonly EisText Rate = new EisText("0", Stil.Klassik ? 34 : 38, true, Toene.Text, -1), Spitze = new EisText("Spitze 0", 13, false, Toene.Text, -1), Titel = new EisText("Was wird geklickt?", 16, true, Toene.Text, -1), Frost = new EisText(Stil.Polar ? "eingefroren, solange es l\u00e4uft" : "gesperrt, solange es l\u00e4uft", 12.5, false, Toene.Leise, 1);
+    public readonly EisText Rate = new EisText("0", Stil.Schlicht ? 34 : 38, true, Toene.Text, -1), Spitze = new EisText("Spitze 0", 13, false, Toene.Text, -1), Titel = new EisText("Was wird geklickt?", 16, true, Toene.Text, -1), Frost = new EisText(Stil.Polar ? "eingefroren, solange es l\u00e4uft" : "gesperrt, solange es l\u00e4uft", 12.5, false, Toene.Leise, 1);
     public readonly PolarDiagramm Diagramm = new PolarDiagramm(); public readonly NorbertFigur Norbert = new NorbertFigur(); public readonly Schneeblase Blase = new Schneeblase();
     public readonly Lampenblock Start = new Lampenblock(); public readonly EisListe Liste = new EisListe();
     public readonly EisReihe Was = new EisReihe(), Einheit = new EisReihe { Rinne = true }, Muster = new EisReihe { Hoch = true, Groesse = 12.5 }, StoppArt = new EisReihe { Rinne = true };
@@ -32,7 +32,7 @@ public class KlickSeite : Buehne {
         Setze(new Schneefall { Boden = 296 }, 0, 0, 460, 300);
         Setze(Diagramm, 140, 0, 306, 184);
         Setze(Rate, 28, 58, 100, 48); Setze(new EisText("Klicks/s", 13, false, Toene.Leise, -1), 29, 102, 90, 19); Setze(Spitze, 29, 122, 100, 18);
-        if (Stil.Klassik) Frage("Das Wellen-Diagramm", 417, 56); else Frage("Das Wellen-Diagramm", 425, 46);
+        if (Stil.Schlicht) Frage("Das Wellen-Diagramm", 417, 56); else Frage("Das Wellen-Diagramm", 425, 46);
         Setze(Norbert, 14, 170, 128, 140); Setze(Blase, 158, 186, 288, 42); Setze(Start, 156, 234, 288, 70);
 
         Setze(Titel, 28, 330, 180, 24); Setze(Frost, 180, 330, 250, 24); if (Stil.Polar) Frost.Symbol = Zeichen.Flocke; Setze(Weg, 300, 330, 100, 25); Weg.Groesse = 12.5; Frage("Was wird geklickt?", 408, 330);
@@ -75,6 +75,8 @@ public class SpassSeite : Buehne {
         Setze(TestKnopf, 28, 240, 404, 54); Setze(new EisText("Du", 13, false, Toene.Text, -1), 29, 298, 60, 18); Setze(Du, 84, 301, 348, 12); Setze(new EisText("Klicker", 13, false, Toene.Text, -1), 29, 315, 60, 18); Setze(Er, 84, 318, 348, 12); Setze(Test, 29, 333, 400, 20);
         Setze(new EisText("Letzte 7 Tage", 16, true, Toene.Text, -1), 28, 390, 160, 22); Setze(Woche, 28, 411, 404, 94); Setze(Summe, 28, 503, 404, 18);
         Setze(ErfolgsTitel, 28, 556, 220, 24); Setze(Wann, 222, 557, 209, 24); Setze(Erfolge, 28, 585, 404, 86); Setze(Wie, 29, 677, 402, 20);
+        if (!Stil.Retro) return;        // ohne Norbert geht der Rang ueber die ganze Breite
+        z.Scheiben[0].Ort = new Rect(12, 52, 436, 112); RangRohr.Width = 400; Stand1.Width = 400; SetLeft(Fragen[0], 408);
     }
     void Frage(string t, double x, double y) { Fragezeichen f = new Fragezeichen(t); Fragen.Add(f); Setze(f, x, y, 24, 24); }
 }
@@ -87,12 +89,16 @@ public class OptionenSeite : Buehne {
         string[] n = { "Start und Stopp", "Theme", "Polarlicht", "Kl\u00e4nge", "Norbert", "Anleitung" }; FrameworkElement[] f = { Schalter, Thema, Polarlicht, Klang, NorbertDa, Anleitung };
         Setze(new EisText("Optionen", 16, true, Toene.Text, -1), 28, 214, 200, 24);
         for (int i = 0; i < 6; i++) { Setze(new EisText(n[i], 13.5, false, Toene.Text, -1), 29, 246 + i * 39, 110, 31); Setze(f[i], 142, 246 + i * 39, 290, 31); }
-        foreach (string t in Stil.Namen) Thema.Mit(t, Zeichen.Ohne, 1); foreach (string t in new string[] { "F6", "F7", "F8", "F9", "F10" }) Schalter.Mit(t, Zeichen.Ohne, 1); foreach (Polarfarbe p in Polarfarbe.Alle) { Polarlicht.Mit(p.Name, Zeichen.Ohne, 1); Polarlicht.Stuecke[Polarlicht.Stuecke.Count - 1].Muster = p; }
+        Thema.Groesse = 12.5; Thema.Luecke = 4; double[] breit = { 0.85, 1.25, 0.85, 0.95 }; for (int i = 0; i < 4; i++) Thema.Mit(Stil.Namen[i], Zeichen.Ohne, breit[i]); foreach (string t in new string[] { "F6", "F7", "F8", "F9", "F10" }) Schalter.Mit(t, Zeichen.Ohne, 1); foreach (Polarfarbe p in Polarfarbe.Alle) { Polarlicht.Mit(p.Name, Zeichen.Ohne, 1); Polarlicht.Stuecke[Polarlicht.Stuecke.Count - 1].Muster = p; }
         Klang.Mit("An", Zeichen.Ohne, 1).Mit("Aus", Zeichen.Ohne, 1); NorbertDa.Mit("Sichtbar", Zeichen.Ohne, 1).Mit("Versteckt", Zeichen.Ohne, 1);
         Setze(new EisText("Gut zu wissen", 16, true, Toene.Text, -1), 30, 508, 200, 24);
         Setze(new EisText("Programme, die als Administrator laufen, nehmen die Klicks nicht an.", 13, false, Toene.Text, -1), 30, 534, 400, 38);
         Setze(new EisText("Viele Online-Spiele verbieten Auto-Klicker, das kann zum Bann f\u00fchren. Nutze ihn nur, wo es erlaubt ist.", 13, false, Toene.Text, -1), 30, 576, 400, 38);
         Setze(new EisText("Alles bleibt auf deinem PC, der Klicker geht nie ins Internet.", 13, false, Toene.Text, -1), 30, 620, 400, 20); Setze(Fassung, 30, 652, 400, 20);
+        if (!Stil.Retro) return;        // ohne Norbert rueckt alles nach oben
+        foreach (UIElement e in Children) if (GetTop(e) > 190) SetTop(e, GetTop(e) - 84);
+        foreach (Scheibe s in z.Scheiben) s.Ort = new Rect(s.Ort.X, s.Ort.Y - 84, s.Ort.Width, s.Ort.Height);
+        SetLeft(Blase, 16); SetTop(Blase, 56); Blase.Width = Blase.Hoechstens = 428;
     }
 }
 
@@ -103,7 +109,7 @@ public class HilfeSeite {
 // Erklaerkarte: eine klare Eisscheibe vor dem beschlagenen Fenster. Das Bild dahinter wird beim Oeffnen einmal gerechnet.
 public class HilfeKarte : Buehne {
     public readonly NorbertFigur Norbert = new NorbertFigur(); readonly EisText titel = new EisText("", 21, true, Toene.Text, -1), zaehler = new EisText("", 13, false, Toene.Leise, -1); readonly StackPanel absaetze = new StackPanel();
-    public readonly EisKnopf Weiter = new EisKnopf { Art = Art.Hell, Groesse = 14 }, Zurueck = new EisKnopf { Text = "Zur\u00fcck", Groesse = 14 }; IList<HilfeSeite> seiten; int nr; public Rect Karte; FrameworkElement hinter; public event EventHandler Geschlossen; public double RechenMs;
+    public readonly EisKnopf Weiter = new EisKnopf { Art = Art.Hell, Groesse = 14 }, Zurueck = new EisKnopf { Text = "Zur\u00fcck", Groesse = 14 }; IList<HilfeSeite> seiten; int nr; public Rect Karte; public bool MitNorbert = true; FrameworkElement hinter; public event EventHandler Geschlossen; public double RechenMs;
     public HilfeKarte() {
         Visibility = Visibility.Collapsed; Background = Brushes.Transparent; KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Cycle); Zustand z = new Zustand(); z.Plan = new SzenenPlan(); Zustaende.Add(z);
         Weiter.Click += delegate { if (nr + 1 < seiten.Count) Zeige(nr + 1); else Schliesse(); }; Zurueck.Click += delegate { if (nr > 0) Zeige(nr - 1); };
@@ -112,11 +118,12 @@ public class HilfeKarte : Buehne {
     public void Oeffne(IList<HilfeSeite> neu, FrameworkElement dahinter) { seiten = neu; hinter = dahinter; Visibility = Visibility.Visible; Zeige(0); }
     public void Schliesse() { Visibility = Visibility.Collapsed; Jetzt.Unten = null; Jetzt.Bild = null; if (Geschlossen != null) Geschlossen(this, EventArgs.Empty); }
     void Zeige(int n) {
+        double x = MitNorbert ? 184 : 48, breit = 416 - x; Norbert.Visibility = MitNorbert ? Visibility.Visible : Visibility.Collapsed; SetLeft(titel, x); SetLeft(absaetze, x); titel.Width = absaetze.Width = breit;
         nr = n; HilfeSeite s = seiten[n]; titel.Text = s.Titel; Norbert.Laune = s.Laune; absaetze.Children.Clear(); double h = 0;
-        foreach (string t in s.Text.Split('\n')) { if (t == "") { absaetze.Children.Add(new Border { Height = 9 }); h += 9; continue; } FormattedText m = Schrift.Satz(t, 13.5, false, false, Toene.Text); m.MaxTextWidth = 232; EisText e = new EisText(t, 13.5, false, Toene.Text, -1) { Height = Math.Ceiling(m.Height) + 1, Width = 232 }; absaetze.Children.Add(e); h += e.Height; }
-        double hoch = Math.Max(236, h + 126), oben = Math.Round((720 - hoch) / 2) + 20; Weiter.Text = n + 1 < seiten.Count ? "Weiter" : "Alles klar"; Zurueck.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed; zaehler.Text = seiten.Count > 1 ? (n + 1) + " von " + seiten.Count : "";
+        foreach (string t in s.Text.Split('\n')) { if (t == "") { absaetze.Children.Add(new Border { Height = 9 }); h += 9; continue; } FormattedText m = Schrift.Satz(t, 13.5, false, false, Toene.Text); m.MaxTextWidth = breit; EisText e = new EisText(t, 13.5, false, Toene.Text, -1) { Height = Math.Ceiling(m.Height) + 1, Width = breit }; absaetze.Children.Add(e); h += e.Height; }
+        double hoch = Math.Max(MitNorbert ? 236 : 150, h + 126), oben = Math.Round((720 - hoch) / 2) + 20; Weiter.Text = n + 1 < seiten.Count ? "Weiter" : "Alles klar"; Zurueck.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed; zaehler.Text = seiten.Count > 1 ? (n + 1) + " von " + seiten.Count : "";
         SetTop(titel, oben + 24); SetTop(absaetze, oben + 60); absaetze.Height = h; SetTop(Norbert, oben + hoch - 196); SetTop(Weiter, oben + hoch - 52); SetTop(Zurueck, oben + hoch - 52); SetTop(zaehler, oben + hoch - 51);
-        Karte = new Rect(24, oben, 412, hoch); if (Stil.Klassik) { InvalidateVisual(); foreach (UIElement e in Children) e.InvalidateVisual(); return; }
+        Karte = new Rect(24, oben, 412, hoch); if (Stil.Schlicht) { InvalidateVisual(); foreach (UIElement e in Children) e.InvalidateVisual(); return; }
         System.Diagnostics.Stopwatch w = System.Diagnostics.Stopwatch.StartNew(); double d = Dichte; RenderTargetBitmap b = new RenderTargetBitmap((int)Math.Round(460 * d), (int)Math.Round(720 * d), 96 * d, 96 * d, PixelFormats.Pbgra32); hinter.UpdateLayout(); b.Render(hinter);
         Puffer klar = Glas.AusBild(b, d), leicht = klar.Weich(4), stark = klar.Weich(15), p = leicht.Kopie();
         for (int i = 0; i < p.D.Length; i++) p.D[i] = p.D[i] * 0.42f + 0.004f;      // beschlagen und abgedunkelt
@@ -128,8 +135,13 @@ public class HilfeKarte : Buehne {
 // Alles zusammen: Seiten, Kopfzeile, Hilfe. Haengt in jedem beliebigen Fenster.
 public class Ansicht : Grid {
     public KlickSeite Klicken; public SpassSeite Spass; public OptionenSeite Optionen; public readonly HilfeKarte Hilfe = new HilfeKarte(); readonly Grid seiten = new Grid(); int seite; public double Dichte = 1;
+    public Retro.Leiste Leiste;       // nur im Theme Retro
     public event Action<int> Reiter; public event Action<string> HilfeGewuenscht; public event Action Klein, Zu;
-    public Ansicht(Polarfarbe f) { Width = 460; Height = 720; ClipToBounds = true; UseLayoutRounding = true; Children.Add(seiten); Children.Add(Hilfe); Baue(f); }
+    public Ansicht(Polarfarbe f) { Width = 460; Height = 720; ClipToBounds = true; UseLayoutRounding = true; Children.Add(seiten); Children.Add(Hilfe); Baue(f);
+        if (!Stil.Retro) return;
+        Height += Retro.Leistenhoehe; seiten.Margin = Hilfe.Margin = new Thickness(0, Retro.Leistenhoehe, 0, 0); Leiste = new Retro.Leiste(); Children.Add(Leiste); Children.Add(new Retro.Rahmen());
+        Leiste.Klein.Click += delegate { if (Klein != null) Klein(); }; Leiste.Zu.Click += delegate { if (Zu != null) Zu(); };
+    }
     public void Baue(Polarfarbe f) {
         seiten.Children.Clear(); Klicken = new KlickSeite(f); Spass = new SpassSeite(f); Optionen = new OptionenSeite(f); int i = 0;
         foreach (Buehne b in Seiten) { b.Width = 460; b.Height = 720; Kopfzeile(b, i++); seiten.Children.Add(b); }
@@ -139,10 +151,10 @@ public class Ansicht : Grid {
     public Buehne[] Seiten { get { return new Buehne[] { Klicken, Spass, Optionen }; } }
     void Kopfzeile(Buehne b, int nr) {
         EisReihe r = new EisReihe { Frei = true, Groesse = 14.5, Luecke = 4 }; r.Mit("Klicken", Zeichen.Ohne, 1).Mit("Spa\u00df", Zeichen.Ohne, 0.85).Mit("Optionen", Zeichen.Ohne, 1.1); r.Gewaehlt = nr;
-        r.Geklickt += delegate(int n) { r.Gewaehlt = nr; ZeigeSeite(n); if (Reiter != null) Reiter(n); }; b.Setze(r, 14, 9, 262, 30);
+        r.Geklickt += delegate(int n) { r.Gewaehlt = nr; ZeigeSeite(n); if (Reiter != null) Reiter(n); }; if (Stil.Retro) { r.Luecke = 0; r.Groesse = 13; } b.Setze(r, 14, Stil.Retro ? 11 : 9, 262, Stil.Retro ? 28 : 30);
         Fragezeichen q = new Fragezeichen("Anleitung"); Verbinde(q); b.Setze(q, 366, 11, 26, 26);
         EisKnopf k = new EisKnopf { Nackt = true, Symbol = Zeichen.Klein }, z = new EisKnopf { Nackt = true, Symbol = Zeichen.Zu }; System.Windows.Automation.AutomationProperties.SetName(k, "Verkleinern"); System.Windows.Automation.AutomationProperties.SetName(z, "Schlie\u00dfen");
-        if (Stil.Klassik) { SetzeRechts(q); return; }     // hat die normale Windows-Titelleiste
+        if (Stil.Schlicht) { SetzeRechts(q); return; }     // eigene Titelleiste
         k.Click += delegate { if (Klein != null) Klein(); }; z.Click += delegate { if (Zu != null) Zu(); }; b.Setze(k, 396, 11, 26, 26); b.Setze(z, 424, 11, 26, 26);
     }
     static void SetzeRechts(FrameworkElement q) { Canvas.SetLeft(q, 420); }

@@ -54,21 +54,21 @@ try {
     Start-Sleep 4
     [void][Klicker.Live]::SetForegroundWindow($h)
     Bild 'anleitung'
-    Pruefe "Fenster zeichnet sich ($farbzahl Farben)" ($farbzahl -gt 100)
+    Pruefe "Fenster zeichnet sich ($farbzahl Farben)" ($farbzahl -gt 40)
     Taste 0x0D; Taste 0x0D; Taste 0x0D
     Pruefe 'Anleitung mit der Eingabetaste durchgeblaettert' ((Test-Path "$daten\einstellungen.json") -and (Einstellung).hilfeGesehen)
-    Bild 'polarnacht'
+    Bild 'retro'
 
     # Verschieben an der Kopfzeile
     $vor = New-Object Klicker.Live+Kasten; [void][Klicker.Live]::GetWindowRect($h, [ref]$vor)
-    Zeiger 320 24; [Klicker.Live]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 100
+    Zeiger 200 14; [Klicker.Live]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 100
     foreach ($s in 1..8) { [Klicker.Live]::mouse_event(1, 10, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 30 }
     [Klicker.Live]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 300
     $nach = New-Object Klicker.Live+Kasten; [void][Klicker.Live]::GetWindowRect($h, [ref]$nach)
     Pruefe "Fenster laesst sich verschieben ($($nach.L - $vor.L) Pixel)" ($nach.L -gt $vor.L)
 
-    # Taste K waehlen und hinzufuegen
-    Klick 85 470; Taste 0x4B; Klick 378 506
+    # Taste K waehlen und hinzufuegen (Retro hat oben eine 28 Pixel hohe Titelleiste)
+    Klick 85 498; Taste 0x4B; Klick 378 534
 
     # Eigenes Ziel: Klicks und Tasten landen in einem leeren Textfeld
     $ziel = Start-Process powershell -PassThru -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-Command', "Add-Type -A System.Windows.Forms; `$f = New-Object Windows.Forms.Form; `$f.Text = 'KlickZiel'; `$f.StartPosition = 'Manual'; `$f.Left = 0; `$f.Top = 0; `$f.Width = 220; `$f.Height = 300; `$f.TopMost = `$true; `$t = New-Object Windows.Forms.TextBox; `$t.Multiline = `$true; `$t.Dock = 'Fill'; `$f.Controls.Add(`$t); `$f.Add_Shown({ `$f.Activate() }); [void]`$f.ShowDialog()"
@@ -84,13 +84,16 @@ try {
     Start-Sleep 1
     Pruefe 'Nach dem Stopp kommt nichts mehr' (((Get-Content "$daten\statistik.json" -Raw | ConvertFrom-Json).klicks) -eq $klicks)
 
-    # Themes umschalten: Optionen, dann Ruhig und Klassik
+    # Themes umschalten: Optionen, dann Polarnacht, Ruhig und Klassik
     [void][Klicker.Live]::SetForegroundWindow($h); Start-Sleep -Milliseconds 300
-    Klick 228 24; Klick 287 301; Start-Sleep 2
-    Pruefe 'Theme Ruhig gewaehlt' ((Einstellung).thema -eq 1)
+    Klick 228 53; Klick 251 244; Start-Sleep 2
+    Pruefe 'Theme Polarnacht gewaehlt' ((Einstellung).stil -eq 1)
+    Klick 57 24; Bild 'polarnacht'
+    Klick 228 24; Klick 330 301; Start-Sleep 2
+    Pruefe 'Theme Ruhig gewaehlt' ((Einstellung).stil -eq 2)
     Klick 57 24; Bild 'ruhig'
-    Klick 228 24; Klick 385 301; Start-Sleep 2
-    Pruefe 'Theme Klassik gewaehlt' ((Einstellung).thema -eq 2)
+    Klick 228 24; Klick 398 301; Start-Sleep 2
+    Pruefe 'Theme Klassik gewaehlt' ((Einstellung).stil -eq 3)
     Klick 57 24; Bild 'klassik'
     [void]$p.CloseMainWindow()
     Pruefe 'Programm schliesst sich' $p.WaitForExit(5000)

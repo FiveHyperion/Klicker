@@ -214,7 +214,7 @@ public class Einstellungen {
     public MusterArt Muster = MusterArt.Konstant;
     public int StoppArt;            // 0 nie, 1 nach Klicks, 2 nach Minuten
     public int StoppWert = 100;
-    public int Thema;              // 0 Polarnacht, 1 Ruhig, 2 Klassik
+    public int Thema;              // 0 Retro, 1 Polarnacht, 2 Ruhig, 3 Klassik
     public int Polarlicht;         // Farbe 0 bis 2
     public bool Klaenge;            // erst an, wenn man es will
     public bool Norbert = true;
@@ -246,7 +246,9 @@ public class Einstellungen {
             e.Muster = (MusterArt)Zahl(d, "muster", 0, (int)MusterArt.Herzschlag, 0);
             e.StoppArt = Zahl(d, "stoppArt", 0, 2, 0);
             e.StoppWert = Zahl(d, "stoppWert", 1, MaxStopp, 100);
-            e.Thema = Zahl(d, "thema", 0, 2, 0);
+            // 0.3.0 speicherte unter "thema": 0 Polarnacht (Voreinstellung), 1 Ruhig, 2 Klassik
+            int alt = Zahl(d, "thema", 1, 2, 0);
+            e.Thema = Zahl(d, "stil", 0, 3, alt == 0 ? 0 : alt + 1);
             e.Polarlicht = Zahl(d, "polarlicht", 0, 2, 0);
             e.Klaenge = Ja(d, "klaenge", false);
             e.Norbert = Ja(d, "norbert", true);
@@ -278,7 +280,7 @@ public class Einstellungen {
         }
         Dictionary<string, object> alles = new Dictionary<string, object>();
         alles["schalter"] = (int)Schalter; alles["aktionen"] = liste;
-        alles["muster"] = (int)Muster; alles["stoppArt"] = StoppArt; alles["stoppWert"] = StoppWert; alles["thema"] = Thema; alles["polarlicht"] = Polarlicht;
+        alles["muster"] = (int)Muster; alles["stoppArt"] = StoppArt; alles["stoppWert"] = StoppWert; alles["stil"] = Thema; alles["polarlicht"] = Polarlicht;
         alles["klaenge"] = Klaenge; alles["norbert"] = Norbert; alles["hilfeGesehen"] = HilfeGesehen; alles["besterTest"] = BesterTest;
         Directory.CreateDirectory(Path.GetDirectoryName(datei));
         string neu = datei + ".neu";

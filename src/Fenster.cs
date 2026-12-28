@@ -68,10 +68,11 @@ public partial class KlickerFenster : Window {
         try {
             using (Icon i = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location))
                 Icon = Imaging.CreateBitmapSourceFromHIcon(i.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            Stil.Symbol = Icon;
         } catch (Exception) { }
         BaueAnsicht(0);
 
-        MouseLeftButtonDown += delegate(object o, MouseButtonEventArgs e) { if (!Stil.Klassik && e.GetPosition(a).Y < 44) DragMove(); };
+        MouseLeftButtonDown += delegate(object o, MouseButtonEventArgs e) { if (!Stil.Klassik && e.GetPosition(a).Y < (Stil.Retro ? Retro.Leistenhoehe : 44)) DragMove(); };
         PreviewKeyDown += delegate(object o, KeyEventArgs e) { TasteGedrueckt(e); };
         Activated += delegate { StelleBildtakt(); };
         Deactivated += delegate { StelleBildtakt(); };
@@ -93,7 +94,7 @@ public partial class KlickerFenster : Window {
         Fuelle();
         a.ZeigeSeite(seite);
         WindowStyle = Stil.Klassik ? WindowStyle.SingleBorderWindow : WindowStyle.None;
-        Background = Toene.P(Stil.Klassik ? 0xF0F0F0 : 0x0C2140, 1);
+        Background = Toene.P(Stil.Schlicht ? 0xF0F0F0 : 0x0C2140, 1);
         // Auf niedrigen Bildschirmen wird alles gleichmaessig kleiner.
         double rand = Stil.Klassik ? SystemParameters.WindowCaptionHeight + 14 : 0, k = Math.Min(1, (SystemParameters.WorkArea.Height - rand) / a.Height);
         a.LayoutTransform = k < 1 ? new ScaleTransform(k, k) : null;
@@ -157,7 +158,8 @@ public partial class KlickerFenster : Window {
         k.Muster.Gewaehlt = (int)werte.Muster; k.StoppWert.Wert = werte.StoppWert; k.StoppArt.Gewaehlt = werte.StoppArt;
         k.Start.Taste = Taste;
         p.Schalter.Gewaehlt = werte.Schalter - Keys.F6; p.Thema.Gewaehlt = werte.Thema; p.Polarlicht.Gewaehlt = werte.Polarlicht;
-        p.Polarlicht.IsEnabled = !Stil.Klassik; p.Polarlicht.Opacity = Stil.Klassik ? 0.45 : 1;      // Klassik hat kein Polarlicht
+        p.Polarlicht.IsEnabled = !Stil.Schlicht; p.Polarlicht.Opacity = Stil.Schlicht ? 0.45 : 1;      // nur die Eis-Themes haben ein Polarlicht
+        p.NorbertDa.IsEnabled = !Stil.Retro; p.NorbertDa.Opacity = Stil.Retro ? 0.45 : 1;                    // Retro kommt ohne Norbert aus
         p.Klang.Gewaehlt = werte.Klaenge ? 0 : 1; p.NorbertDa.Gewaehlt = werte.Norbert ? 0 : 1;
         ZeigeNorbert();
         k.ZeigeLauf(motor.Laeuft); Sperre();
@@ -171,12 +173,13 @@ public partial class KlickerFenster : Window {
         BaueAnsicht(a.Seite);
         Speichere(false);
     }
+    bool MitNorbert { get { return werte.Norbert && !Stil.Retro; } }
     void ZeigeNorbert() {
-        K.ZeigeNorbert(werte.Norbert);
-        a.Spass.Norbert.Visibility = a.Optionen.Norbert.Visibility = werte.Norbert ? Visibility.Visible : Visibility.Collapsed;
-        a.Optionen.Blase.Zipfel = werte.Norbert ? (System.Windows.Point?)new System.Windows.Point(-13, 22) : null; a.Optionen.Blase.InvalidateVisual();
+        a.Hilfe.MitNorbert = MitNorbert; K.ZeigeNorbert(MitNorbert);
+        a.Spass.Norbert.Visibility = a.Optionen.Norbert.Visibility = MitNorbert ? Visibility.Visible : Visibility.Collapsed;
+        a.Optionen.Blase.Zipfel = MitNorbert ? (System.Windows.Point?)new System.Windows.Point(-13, 22) : null; a.Optionen.Blase.InvalidateVisual();
     }
-    void Hilf(string thema) { WahlBeenden(); a.Oeffne(HilfeTexte.Fuer(thema, Taste)); }
+    void Hilf(string thema) { WahlBeenden(); a.Oeffne(HilfeTexte.Fuer(thema, Taste, MitNorbert)); }
 
     // --- Aktionen bearbeiten ---
     static Zeilenwerk Zeile(Aktion x) {
@@ -350,6 +353,7 @@ public partial class KlickerFenster : Window {
         if (!verdeckt && schritt % 2 == 0) a.Sparsam(uhr.Elapsed.TotalSeconds);
     }
     void StelleBildtakt() {
+        if (a.Leiste != null) a.Leiste.Aktiv = IsActive;
         if (IsActive && WindowState != WindowState.Minimized) { verdeckt = false; bildtakt.Start(); } else bildtakt.Stop();
     }
     // Liegt das Fenster im Vordergrund (etwa ein Vollbildspiel) ganz ueber uns?

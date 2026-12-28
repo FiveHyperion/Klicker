@@ -1,24 +1,28 @@
-// Die drei Themes. Anordnung und Bedienung sind ueberall gleich, nur das Zeichnen unterscheidet sich.
+// Die vier Themes. Anordnung und Bedienung sind ueberall gleich, nur das Zeichnen unterscheidet sich.
 using System.Windows;
 using System.Windows.Media;
 
 namespace Eis {
-public enum Thema { Polarnacht, Ruhig, Klassik }
+public enum Thema { Retro, Polarnacht, Ruhig, Klassik }
 
 public static class Stil {
-    public static readonly string[] Namen = { "Polarnacht", "Ruhig", "Klassik" };
+    public static readonly string[] Namen = { "Retro", "Polarnacht", "Ruhig", "Klassik" };
     static Thema jetzt;
     // Gilt fuer alles, was danach gebaut wird. Nach dem Wechsel die Seiten neu bauen.
-    public static Thema Jetzt { get { return jetzt; } set { jetzt = value; Toene.Stelle(value == Thema.Klassik); } }
+    public static Thema Jetzt { get { return jetzt; } set { jetzt = value; Toene.Stelle(value); } }
     public static bool Polar { get { return jetzt == Thema.Polarnacht; } }
     public static bool Klassik { get { return jetzt == Thema.Klassik; } }
+    public static bool Retro { get { return jetzt == Thema.Retro; } }
+    public static bool Schlicht { get { return Klassik || Retro; } }      // helle Flaechen ohne Landschaft
+    public static ImageSource Symbol;                                     // Programmsymbol fuer die Titelleiste
 
     static readonly Brush grund = Toene.P(0xF0F0F0, 1), weiss = Toene.P(0xFFFFFF, 1);
     static readonly Pen gruppe = Toene.Stift(Toene.P(0xCFCFCF, 1), 1);
     static Rect Scharf(Rect r) { return new Rect(r.X + 0.5, r.Y + 0.5, System.Math.Max(0, r.Width - 1), System.Math.Max(0, r.Height - 1)); }
 
-    // Klassik: schlichte Windows-Flaechen statt Eis
+    // Schlichte Windows-Flaechen statt Eis
     public static void Flaeche(DrawingContext dc, Rect r, Art art, double rund, Point? zipfel) {
+        if (Retro) { Eis.Retro.Flaeche(dc, Scharf(r), art); return; }
         int innen, rand;
         switch (art) {
             case Art.Hell: innen = 0xCCE4F7; rand = 0x0078D7; break;
@@ -40,7 +44,8 @@ public static class Stil {
     }
     public static void Seite(DrawingContext dc, Buehne b) {
         Rect ganz = new Rect(b.RenderSize); HilfeKarte h = b as HilfeKarte;
-        if (h != null) { dc.DrawRectangle(Toene.P(0x000000, 0.38), null, ganz); dc.DrawRectangle(weiss, Toene.Stift(Toene.P(0x0078D7, 1), 1), Scharf(h.Karte)); return; }
+        if (h != null) { dc.DrawRectangle(Toene.P(0x000000, 0.38), null, ganz); dc.DrawRectangle(Retro ? Eis.Retro.Grund : weiss, Toene.Stift(Toene.P(Retro ? 0x0054E3 : 0x0078D7, 1), Retro ? 3 : 1), Scharf(h.Karte)); return; }
+        if (Retro) { Eis.Retro.Seite(dc, b); return; }
         dc.DrawRectangle(grund, null, ganz);
         foreach (Scheibe s in b.Jetzt.Scheiben) dc.DrawRoundedRectangle(null, gruppe, Scharf(s.Ort), 2, 2);
     }

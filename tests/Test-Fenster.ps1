@@ -17,6 +17,7 @@ Add-Type -Name Live -Namespace Klicker -MemberDefinition @'
 [StructLayout(LayoutKind.Sequential)] public struct Punkt { public int X, Y; }
 [StructLayout(LayoutKind.Sequential)] public struct Kasten { public int L, O, R, U; }
 [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref Punkt p);
+[DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out Kasten r);
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Kasten r);
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e);
@@ -25,7 +26,9 @@ Add-Type -Name Live -Namespace Klicker -MemberDefinition @'
 '@
 function Pruefe([string]$was, [bool]$gut) { if ($gut) { "OK  $was" } else { Bild 'fehler'; throw "FEHLER  $was" } }
 function Zeiger([int]$x, [int]$y) {
-    $p = New-Object Klicker.Live+Punkt; $p.X = $x; $p.Y = $y
+    # Masse gelten fuer 460 Pixel Breite; auf niedrigen Bildschirmen ist das Fenster kleiner
+    $c = New-Object Klicker.Live+Kasten; [void][Klicker.Live]::GetClientRect($h, [ref]$c); $m = $c.R / 460
+    $p = New-Object Klicker.Live+Punkt; $p.X = [int]($x * $m); $p.Y = [int]($y * $m)
     [void][Klicker.Live]::ClientToScreen($h, [ref]$p); [void][Klicker.Live]::SetCursorPos($p.X, $p.Y); Start-Sleep -Milliseconds 80
 }
 function Klick([int]$x, [int]$y) {

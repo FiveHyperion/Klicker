@@ -19,7 +19,7 @@ geloescht.
 
 ## Bedienen
 
-![Klicken, Spass und Hilfe](docs/bilder/klicker.png)
+![Die Themes Polarnacht, Ruhig und Klassik](docs/bilder/klicker.png)
 
 Beim ersten Start erklaert Norbert, die Robbe im Hoodie, alles in drei
 Schritten. Danach helfen die kleinen Fragezeichen.
@@ -32,8 +32,14 @@ Schritten. Danach helfen die kleinen Fragezeichen.
    Klicks oder Minuten.
 
 Auf der Seite "Spass" gibt es Raenge, 18 Erfolge, einen Klicktest und die
-Klicks der letzten sieben Tage. Farben, Klaenge und Norbert stehen unter
+Klicks der letzten sieben Tage. Themes, Klaenge und Norbert stehen unter
 "Optionen". Alles wird nur auf dem eigenen PC gespeichert.
+
+Drei Themes stehen zur Wahl: Polarnacht (Eis und Polarlicht), Ruhig (dieselbe
+Landschaft mit glattem Glas) und Klassik (schlichtes helles Windows-Fenster).
+Die Funktionen sind ueberall gleich.
+
+![Spass, Hilfe und Optionen](docs/bilder/spass-und-hilfe.png)
 
 ## Grenzen
 

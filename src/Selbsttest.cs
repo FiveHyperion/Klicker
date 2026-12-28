@@ -44,14 +44,14 @@ public static class Selbsttest {
             e.Schalter = Keys.F8;
             e.Aktionen.Add(Aktion.FuerTaste(Keys.W, 100));
             e.Aktionen.Add(Aktion.FuerMaus(2, 250));
-            e.Muster = MusterArt.Welle; e.StoppArt = 2; e.StoppWert = 5; e.Thema = 1; e.Klaenge = true; e.Norbert = false; e.HilfeGesehen = true; e.BesterTest = 42;
+            e.Muster = MusterArt.Welle; e.StoppArt = 2; e.StoppWert = 5; e.Thema = 1; e.Polarlicht = 2; e.Klaenge = true; e.Norbert = false; e.HilfeGesehen = true; e.BesterTest = 42;
             e.Speichern(datei);
             e.Speichern(datei);
             Einstellungen g = Einstellungen.Laden(datei);
             Pruefe("Speichern und Laden", g.Schalter == Keys.F8 && g.Aktionen.Count == 2
                 && g.Aktionen[0].ToString() == e.Aktionen[0].ToString() && g.Aktionen[1].ToString() == e.Aktionen[1].ToString()
                 && g.Aktionen[0].Taste == (int)Keys.W && g.Aktionen[1].Maus && g.Aktionen[1].Knopf == 2);
-            Pruefe("Neue Einstellungen bleiben erhalten", g.Muster == MusterArt.Welle && g.StoppArt == 2 && g.StoppWert == 5 && g.Thema == 1
+            Pruefe("Neue Einstellungen bleiben erhalten", g.Muster == MusterArt.Welle && g.StoppArt == 2 && g.StoppWert == 5 && g.Thema == 1 && g.Polarlicht == 2
                 && g.Klaenge && !g.Norbert && g.HilfeGesehen && g.BesterTest == 42);
             File.WriteAllText(datei, "{\"schalter\":118,\"aktionen\":[{\"maus\":true,\"code\":0,\"abstandMs\":100}]}");
             g = Einstellungen.Laden(datei);

@@ -1,8 +1,9 @@
 # Changelog
 
-## 2026-12-28 19:13 - Version 0.3.0
+## 2026-12-28 19:46 - Version 0.3.0
 
-- Neues dunkles Fenster mit drei Farben und grossem Startknopf (F-004).
+- Neues Fenster mit drei Themes: Polarnacht, Ruhig und Klassik, dazu drei Farben
+  fuer das Polarlicht (F-004). Die Anzeige nutzt jetzt WPF aus Windows.
 - Live-Wellen-Diagramm der letzten 30 Sekunden (F-004).
 - Tempo in Klicks pro Sekunde, drei Vorlagen, Eintraege lassen sich aendern.
 - Tempo-Muster Welle, Turbo-Rampe und Herzschlag, Auto-Stopp nach Klicks oder

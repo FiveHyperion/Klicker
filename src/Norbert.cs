@@ -2,7 +2,6 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Windows.Forms;
 
 public enum Laune { Bereit, Schlaeft, Klickt, Schwitzt, Jubelt, Verwirrt }
 
@@ -145,39 +144,4 @@ public static class NorbertZeichner {
         Z(g, c, y, x, x + n, 1); Z(g, c, y + n - 1, x, x + n, 1);
         for (int i = 1; i < n - 1; i++) R(g, c, x + n - 1 - i, y + i, 1, 1);
     }
-}
-
-// Zeigt Norbert scharf vergroessert. Der Zeitgeber laeuft nur, wenn man ihn auch sieht.
-public class NorbertBild : Control {
-    readonly Timer takt = new Timer();
-    Laune laune = Laune.Bereit;
-    int bild;
-    public bool Bewegt = true;
-
-    public NorbertBild() {
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer
-            | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
-        SetStyle(ControlStyles.Selectable, false);
-        AccessibleName = "Norbert"; AccessibleRole = AccessibleRole.Graphic;
-        takt.Interval = 100;
-        takt.Tick += delegate {
-            Form f = FindForm();
-            if (!Bewegt || f == null || f.WindowState == FormWindowState.Minimized) return;
-            bild = (bild + 1) % 36000;
-            Invalidate();
-        };
-    }
-    public Laune Laune {
-        get { return laune; }
-        set { if (laune == value) return; laune = value; bild = 0; Invalidate(); }
-    }
-    protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); takt.Enabled = Visible; }
-    protected override void OnPaint(PaintEventArgs e) {
-        int faktor = Math.Max(1, Math.Min(Width / NorbertZeichner.Breite, Height / NorbertZeichner.Hoehe));
-        int w = NorbertZeichner.Breite * faktor, h = NorbertZeichner.Hoehe * faktor;
-        e.Graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
-        e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
-        using (Bitmap b = NorbertZeichner.Zeichne(laune, bild)) e.Graphics.DrawImage(b, (Width - w) / 2, Height - h, w, h);
-    }
-    protected override void Dispose(bool disposing) { if (disposing) takt.Dispose(); base.Dispose(disposing); }
 }

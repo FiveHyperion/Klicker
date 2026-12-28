@@ -23,10 +23,19 @@ jobs:
         run: .\tests\Test-Programm.ps1
       - name: Statistik, Erfolge und Muster testen
         run: .\tests\Test-Spass.ps1
+      - name: Fenster bedienen
+        run: .\tests\Test-Fenster.ps1
       - name: Installer testen
         run: .\tests\Test-Installer.ps1
       - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: bilder
+          path: dist/bilder/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
         with:
           name: klicker
-          path: dist/
+          path: |
+            dist/*.exe
           if-no-files-found: error

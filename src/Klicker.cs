@@ -214,7 +214,8 @@ public class Einstellungen {
     public MusterArt Muster = MusterArt.Konstant;
     public int StoppArt;            // 0 nie, 1 nach Klicks, 2 nach Minuten
     public int StoppWert = 100;
-    public int Thema;
+    public int Thema;              // 0 Polarnacht, 1 Ruhig, 2 Klassik
+    public int Polarlicht;         // Farbe 0 bis 2
     public bool Klaenge;            // erst an, wenn man es will
     public bool Norbert = true;
     public bool HilfeGesehen;
@@ -245,7 +246,8 @@ public class Einstellungen {
             e.Muster = (MusterArt)Zahl(d, "muster", 0, (int)MusterArt.Herzschlag, 0);
             e.StoppArt = Zahl(d, "stoppArt", 0, 2, 0);
             e.StoppWert = Zahl(d, "stoppWert", 1, MaxStopp, 100);
-            e.Thema = Zahl(d, "thema", 0, 99, 0);
+            e.Thema = Zahl(d, "thema", 0, 2, 0);
+            e.Polarlicht = Zahl(d, "polarlicht", 0, 2, 0);
             e.Klaenge = Ja(d, "klaenge", false);
             e.Norbert = Ja(d, "norbert", true);
             e.HilfeGesehen = Ja(d, "hilfeGesehen", false);
@@ -276,7 +278,7 @@ public class Einstellungen {
         }
         Dictionary<string, object> alles = new Dictionary<string, object>();
         alles["schalter"] = (int)Schalter; alles["aktionen"] = liste;
-        alles["muster"] = (int)Muster; alles["stoppArt"] = StoppArt; alles["stoppWert"] = StoppWert; alles["thema"] = Thema;
+        alles["muster"] = (int)Muster; alles["stoppArt"] = StoppArt; alles["stoppWert"] = StoppWert; alles["thema"] = Thema; alles["polarlicht"] = Polarlicht;
         alles["klaenge"] = Klaenge; alles["norbert"] = Norbert; alles["hilfeGesehen"] = HilfeGesehen; alles["besterTest"] = BesterTest;
         Directory.CreateDirectory(Path.GetDirectoryName(datei));
         string neu = datei + ".neu";
@@ -303,7 +305,8 @@ public static class Programm {
                 if (h != IntPtr.Zero) { ShowWindow(h, 9); SetForegroundWindow(h); }
                 return 0;
             }
-            Application.Run(new KlickerFenster(Einstellungen.StandardDatei));
+            System.Windows.Application app = new System.Windows.Application();
+            app.Run(new KlickerFenster(Einstellungen.StandardDatei));
         }
         return 0;
     }

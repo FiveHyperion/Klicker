@@ -10,10 +10,10 @@ Letzte Aktualisierung: 2026-12-28
 | `Eingabe` | Sendet Tasten und Klicks ueber `SendInput` |
 | `Motor` | Ein Faden pro Aktion, sperrt das eigene Fenster |
 | `Einstellungen` | Speichert und laedt die Aktionen als JSON |
-| `Fenster.cs` | Hauptfenster mit den Seiten Klicken, Spass und Optionen |
-| `SpassSeite.cs`, `Spass.cs` | Klicktest und Diagramm; Statistik, Erfolge, Raenge, Klaenge, Muster |
-| `Anzeige.cs` | Farben, Wellen-Diagramm, Knoepfe und dunkle Listen |
-| `Norbert.cs`, `Hilfe.cs` | Maskottchen, Fragezeichen und Anleitung |
+| `Fenster.cs`, `FensterSpass.cs` | Hauptfenster: verbindet Motor und Statistik mit der Anzeige; Klicktest |
+| `Spass.cs` | Statistik, Erfolge, Raenge, Klaenge, Muster |
+| `anzeige/` | Aussehen in WPF ohne Klicker-Logik; `Stil.cs` waehlt das Theme, `EisSeiten.cs` ordnet die Seiten an |
+| `Norbert.cs`, `Hilfe.cs` | Maskottchen, Texte der Fragezeichen und der Anleitung |
 | `Programm` | Einstieg, laesst nur einen Klicker gleichzeitig zu |
 | `Selbsttest` | `Klicker.exe --selbsttest [Datei]`, sendet nur an sich selbst |
 

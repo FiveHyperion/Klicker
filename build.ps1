@@ -12,11 +12,12 @@ if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "VERSION ist ungueltig: $versi
 New-Item -ItemType Directory -Force dist, obj | Out-Null
 "[assembly: System.Reflection.AssemblyVersion(`"$version.0`")]`n[assembly: System.Reflection.AssemblyInformationalVersion(`"$version`")]" |
     Set-Content obj\Version.cs -Encoding ASCII
-$csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-& $csc /nologo /target:winexe /platform:anycpu /optimize+ /warn:4 /warnaserror+ /out:dist\Klicker.exe `
+$netz = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+& "$netz\csc.exe" /nologo /target:winexe /platform:anycpu /optimize+ /warn:4 /warnaserror+ /out:dist\Klicker.exe `
     /win32icon:src\klicker.ico /win32manifest:src\app.manifest `
+    "/lib:$netz\WPF" /reference:PresentationFramework.dll /reference:PresentationCore.dll /reference:WindowsBase.dll /reference:System.Xaml.dll `
     /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll `
-    (Get-ChildItem src\*.cs).FullName obj\Version.cs
+    (Get-ChildItem src -Recurse -Filter *.cs).FullName obj\Version.cs
 if ($LASTEXITCODE) { throw 'Klicker.exe liess sich nicht bauen.' }
 "gebaut: dist\Klicker.exe $version"
 if ($Installer) {
